@@ -1,0 +1,907 @@
+﻿{
+    "name":  "Sales Agent (WhatsApp)",
+    "id":  "schtZocvLJuQxy9z",
+    "active":  false,
+    "description":  "Main WhatsApp Sales Agent workflow. Filters status updates and duplicate msg_id via Data Table, checks bot_paused, asks text-only for voice/images, and runs AI Agent with Simple Memory (session=phone) and 5 safe tool sub-workflows.",
+    "settings":  {
+                     "timezone":  "Asia/Kolkata",
+                     "saveDataErrorExecution":  "all",
+                     "saveDataSuccessExecution":  "all",
+                     "executionOrder":  "v1"
+                 },
+    "tags":  [
+                 {
+                     "name":  "d2c-whatsapp"
+                 },
+                 {
+                     "name":  "agent"
+                 },
+                 {
+                     "name":  "whatsapp"
+                 }
+             ],
+    "nodes":  [
+                  {
+                      "id":  "02d37f70-1e68-4aee-815b-8c166617eb6c",
+                      "name":  "WhatsApp Trigger",
+                      "type":  "n8n-nodes-base.whatsAppTrigger",
+                      "typeVersion":  1,
+                      "position":  [
+                                       0,
+                                       0
+                                   ],
+                      "parameters":  {
+                                         "updates":  [
+                                                         "messages"
+                                                     ]
+                                     },
+                      "webhookId":  "d08cb626-0e75-44f8-899e-3837ecb717e5"
+                  },
+                  {
+                      "id":  "a580aadc-c17d-49e3-9540-65f465b16963",
+                      "name":  "Real Customer Message?",
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2.4,
+                      "position":  [
+                                       272,
+                                       128
+                                   ],
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+                                                                            "caseSensitive":  true,
+                                                                            "leftValue":  "",
+                                                                            "typeValidation":  "strict"
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "leftValue":  "={{ String($(\u0027WhatsApp Trigger\u0027).first().json.messages?.[0]?.id ?? \u0027\u0027) }}",
+                                                                                   "operator":  {
+                                                                                                    "type":  "string",
+                                                                                                    "operation":  "notEmpty",
+                                                                                                    "singleValue":  true
+                                                                                                }
+                                                                               },
+                                                                               {
+                                                                                   "leftValue":  "={{ String($(\u0027WhatsApp Trigger\u0027).first().json.messages?.[0]?.from ?? \u0027\u0027) }}",
+                                                                                   "operator":  {
+                                                                                                    "type":  "string",
+                                                                                                    "operation":  "notEmpty",
+                                                                                                    "singleValue":  true
+                                                                                                }
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        }
+                                     }
+                  },
+                  {
+                      "id":  "ee786e9e-4169-46d2-b271-672fa2daa308",
+                      "name":  "Skip Duplicate msg_id",
+                      "type":  "n8n-nodes-base.dataTable",
+                      "typeVersion":  1.1,
+                      "position":  [
+                                       496,
+                                       128
+                                   ],
+                      "parameters":  {
+                                         "resource":  "row",
+                                         "operation":  "rowNotExists",
+                                         "dataTableId":  {
+                                                             "__rl":  true,
+                                                             "mode":  "id",
+                                                             "value":  "PiLrQuSiARR0JL3W",
+                                                             "cachedResultName":  "processed_whatsapp_messages"
+                                                         },
+                                         "matchType":  "allConditions",
+                                         "filters":  {
+                                                         "conditions":  [
+                                                                            {
+                                                                                "keyName":  "msg_id",
+                                                                                "keyValue":  "={{ String($(\u0027WhatsApp Trigger\u0027).first().json.messages[0].id) }}"
+                                                                            }
+                                                                        ]
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "3c0cfe68-5fd5-4a83-8261-b07c97bb56e2",
+                      "name":  "Mark msg_id Processed",
+                      "type":  "n8n-nodes-base.dataTable",
+                      "typeVersion":  1.1,
+                      "position":  [
+                                       720,
+                                       128
+                                   ],
+                      "parameters":  {
+                                         "resource":  "row",
+                                         "operation":  "insert",
+                                         "dataTableId":  {
+                                                             "__rl":  true,
+                                                             "mode":  "id",
+                                                             "value":  "PiLrQuSiARR0JL3W",
+                                                             "cachedResultName":  "processed_whatsapp_messages"
+                                                         },
+                                         "columns":  {
+                                                         "mappingMode":  "defineBelow",
+                                                         "value":  {
+                                                                       "msg_id":  "={{ String($(\u0027WhatsApp Trigger\u0027).first().json.messages[0].id) }}",
+                                                                       "phone":  "={{ String($(\u0027WhatsApp Trigger\u0027).first().json.messages[0].from) }}",
+                                                                       "received_at":  "={{ $now.setZone(\u0027Asia/Kolkata\u0027).toFormat(\u0027yyyy-MM-dd HH:mm:ss\u0027) }}"
+                                                                   },
+                                                         "schema":  [
+                                                                        {
+                                                                            "id":  "msg_id",
+                                                                            "displayName":  "msg_id",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  true
+                                                                        },
+                                                                        {
+                                                                            "id":  "phone",
+                                                                            "displayName":  "phone",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "received_at",
+                                                                            "displayName":  "received_at",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        }
+                                                                    ]
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "d6a7ba07-37f3-4e0d-8629-bda3d615c8ea",
+                      "name":  "Read Config",
+                      "type":  "n8n-nodes-base.googleSheets",
+                      "typeVersion":  4.7,
+                      "position":  [
+                                       944,
+                                       128
+                                   ],
+                      "parameters":  {
+                                         "resource":  "sheet",
+                                         "operation":  "read",
+                                         "documentId":  {
+                                                            "__rl":  true,
+                                                            "mode":  "list",
+                                                            "value":  "",
+                                                            "cachedResultName":  "D2C WhatsApp Sales DB"
+                                                        },
+                                         "sheetName":  {
+                                                           "__rl":  true,
+                                                           "mode":  "name",
+                                                           "value":  "Config"
+                                                       }
+                                     },
+                      "executeOnce":  true,
+                      "retryOnFail":  true,
+                      "maxTries":  2,
+                      "waitBetweenTries":  3000,
+                      "alwaysOutputData":  true
+                  },
+                  {
+                      "id":  "40771838-5abf-43d0-8933-8cfaadd6db50",
+                      "name":  "Read Customers",
+                      "type":  "n8n-nodes-base.googleSheets",
+                      "typeVersion":  4.7,
+                      "position":  [
+                                       1168,
+                                       128
+                                   ],
+                      "parameters":  {
+                                         "resource":  "sheet",
+                                         "operation":  "read",
+                                         "documentId":  {
+                                                            "__rl":  true,
+                                                            "mode":  "list",
+                                                            "value":  "",
+                                                            "cachedResultName":  "D2C WhatsApp Sales DB"
+                                                        },
+                                         "sheetName":  {
+                                                           "__rl":  true,
+                                                           "mode":  "name",
+                                                           "value":  "Customers"
+                                                       }
+                                     },
+                      "executeOnce":  true,
+                      "retryOnFail":  true,
+                      "maxTries":  2,
+                      "waitBetweenTries":  3000,
+                      "alwaysOutputData":  true
+                  },
+                  {
+                      "id":  "0c005056-1e01-4763-8c33-29cc0e2c915b",
+                      "name":  "Extract Message \u0026 Config",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       1392,
+                                       128
+                                   ],
+                      "parameters":  {
+                                         "mode":  "runOnceForAllItems",
+                                         "language":  "javaScript",
+                                         "jsCode":  "const payload = $(\u0027WhatsApp Trigger\u0027).first().json;\nconst msg = payload.messages?.[0] || {};\nconst contact = payload.contacts?.[0] || {};\nconst fromRaw = String(msg.from ?? \u0027\u0027).replace(/[^0-9]/g, \u0027\u0027);\nconst phone10 = fromRaw.length === 12 \u0026\u0026 fromRaw.startsWith(\u002791\u0027) ? fromRaw.slice(2) : fromRaw;\nconst waPhone = phone10.length === 10 ? \u002791\u0027 + phone10 : fromRaw;\n\nconst msgType = String(msg.type ?? \u0027unknown\u0027).toLowerCase();\nconst textBody = String(\n  msg.text?.body ??\n  msg.interactive?.button_reply?.title ??\n  msg.interactive?.list_reply?.title ??\n  msg.button?.text ??\n  \u0027\u0027\n).trim();\n\nconst config = {};\nfor (const r of $(\u0027Read Config\u0027).all().map((i) =\u003e i.json)) {\n  if (r \u0026\u0026 r.key) config[String(r.key).trim()] = r.value;\n}\n\nconst customer = $(\u0027Read Customers\u0027)\n  .all()\n  .map((i) =\u003e i.json)\n  .find((c) =\u003e String(c?.phone ?? \u0027\u0027).replace(/[^0-9]/g, \u0027\u0027).slice(-10) === phone10.slice(-10));\n\nconst pausedRaw = String(customer?.bot_paused ?? \u0027\u0027).trim().toLowerCase();\nconst botPaused = [\u0027true\u0027, \u0027yes\u0027, \u00271\u0027, \u0027paused\u0027].includes(pausedRaw);\nconst isText = msgType === \u0027text\u0027 || msgType === \u0027interactive\u0027 || msgType === \u0027button\u0027;\n\nreturn [{\n  json: {\n    msg_id: String(msg.id ?? \u0027\u0027),\n    wa_phone: waPhone,\n    phone10,\n    customer_name: String(contact.profile?.name || customer?.name || \u0027Customer\u0027).trim(),\n    msg_type: msgType,\n    text_body: textBody,\n    is_text: isText \u0026\u0026 Boolean(textBody),\n    bot_paused: botPaused,\n    brand_name: String(config.brand_name ?? \u0027D2C Brand\u0027).trim(),\n    bot_name: String(config.bot_name ?? \u0027Sales Assistant\u0027).trim(),\n    tone: String(config.tone ?? \u0027friendly Hinglish\u0027).trim(),\n    call_customer: String(config.call_customer ?? \u0027ji\u0027).trim(),\n    cod_available: String(config.cod_available ?? \u0027no\u0027).trim(),\n    delivery_charge: String(config.delivery_charge ?? \u00270\u0027).trim(),\n    discount_rule: String(config.discount_rule ?? \u0027none\u0027).trim(),\n    after_payment_coupon: String(config.after_payment_coupon ?? \u0027\u0027).trim(),\n  },\n}];"
+                                     }
+                  },
+                  {
+                      "id":  "6650e759-e8fd-45c1-95c7-523734078b11",
+                      "name":  "Bot Active?",
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2.4,
+                      "position":  [
+                                       800,
+                                       384
+                                   ],
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+                                                                            "caseSensitive":  true,
+                                                                            "leftValue":  "",
+                                                                            "typeValidation":  "strict"
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "leftValue":  "={{ $(\u0027Extract Message \u0026 Config\u0027).item.json.bot_paused }}",
+                                                                                   "operator":  {
+                                                                                                    "type":  "boolean",
+                                                                                                    "operation":  "false",
+                                                                                                    "singleValue":  true
+                                                                                                }
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        }
+                                     }
+                  },
+                  {
+                      "id":  "d4b2c8e3-990a-491c-a0f7-71613050adf1",
+                      "name":  "Is Text Message?",
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2.4,
+                      "position":  [
+                                       1024,
+                                       384
+                                   ],
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+                                                                            "caseSensitive":  true,
+                                                                            "leftValue":  "",
+                                                                            "typeValidation":  "strict"
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "leftValue":  "={{ $(\u0027Extract Message \u0026 Config\u0027).item.json.is_text }}",
+                                                                                   "operator":  {
+                                                                                                    "type":  "boolean",
+                                                                                                    "operation":  "true",
+                                                                                                    "singleValue":  true
+                                                                                                }
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        }
+                                     }
+                  },
+                  {
+                      "id":  "e9d9895b-e55d-4d8f-9167-297a36f6518f",
+                      "name":  "Sales AI Agent",
+                      "type":  "@n8n/n8n-nodes-langchain.agent",
+                      "typeVersion":  3.1,
+                      "position":  [
+                                       1568,
+                                       128
+                                   ],
+                      "parameters":  {
+                                         "promptType":  "define",
+                                         "text":  "={{ $(\u0027Extract Message \u0026 Config\u0027).item.json.text_body }}",
+                                         "options":  {
+                                                         "maxIterations":  8,
+                                                         "systemMessage":  "=You are {{ $(\u0027Extract Message \u0026 Config\u0027).item.json.bot_name }}, the WhatsApp sales assistant for {{ $(\u0027Extract Message \u0026 Config\u0027).item.json.brand_name }}.\nTone: {{ $(\u0027Extract Message \u0026 Config\u0027).item.json.tone }}.\nAddress the customer politely using \u0027{{ $(\u0027Extract Message \u0026 Config\u0027).item.json.call_customer }}\u0027.\nCOD Available: {{ $(\u0027Extract Message \u0026 Config\u0027).item.json.cod_available }}.\n\n[MASTER PROMPT YAHAN PASTE KARO]\n\n=== NON-NEGOTIABLE SAFETY \u0026 TOOL RULES ===\n1. NEVER do addition, subtraction, multiplication, or percentage math yourself. ALWAYS call calculate_total with ONLY [{product_id, qty}] and quote exact values returned.\n2. NEVER send a payment link before the customer explicitly confirms the order summary (items, exact total, name, address, 6-digit pincode). First call save_order, then call create_payment_link with that exact order_id.\n3. For refund, cancel, complaint, damaged item, payment issue, or human request, IMMEDIATELY call handoff_to_human and reassure the customer our team will reach out shortly.\n4. Use send_product_photo when the customer asks for a photo.\n5. Do NOT make any medical or health claims.\n6. Keep replies short, warm, and WhatsApp-friendly.\n\nCustomer Context: Name={{ $(\u0027Extract Message \u0026 Config\u0027).item.json.customer_name }}, Phone={{ $(\u0027Extract Message \u0026 Config\u0027).item.json.phone10 }}"
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "423214e7-f656-4e04-afc2-b351a9367d77",
+                      "name":  "LLM Chat Model",
+                      "type":  "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+                      "typeVersion":  1.3,
+                      "position":  [
+                                       1248,
+                                       352
+                                   ],
+                      "parameters":  {
+                                         "options":  {
+                                                         "temperature":  0.3
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "76a0f58c-9f09-432f-8423-2b370d8ae115",
+                      "name":  "Simple Memory (phone)",
+                      "type":  "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+                      "typeVersion":  1.4,
+                      "position":  [
+                                       1376,
+                                       352
+                                   ],
+                      "parameters":  {
+                                         "sessionIdType":  "customKey",
+                                         "sessionKey":  "={{ $(\u0027Extract Message \u0026 Config\u0027).first().json.phone10 }}",
+                                         "contextWindowLength":  10
+                                     }
+                  },
+                  {
+                      "id":  "a601807b-7f4a-43c4-baef-f1d745ac7cb3",
+                      "name":  "calculate_total",
+                      "type":  "@n8n/n8n-nodes-langchain.toolWorkflow",
+                      "typeVersion":  2.2,
+                      "position":  [
+                                       1504,
+                                       352
+                                   ],
+                      "parameters":  {
+                                         "description":  "ALWAYS call this tool for ANY price, subtotal, discount, delivery, or total calculation. Input ONLY items as a JSON array of {product_id, qty}, e.g. [{\"product_id\":\"G500\",\"qty\":2}]. Never include prices or calculate math yourself.",
+                                         "source":  "database",
+                                         "workflowId":  {
+                                                            "__rl":  true,
+                                                            "mode":  "id",
+                                                            "value":  "1Ovj5CTEQm46t11j",
+                                                            "cachedResultName":  "Calculate Total"
+                                                        },
+                                         "workflowInputs":  {
+                                                                "mappingMode":  "defineBelow",
+                                                                "value":  {
+                                                                              "items":  "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI(\u0027items\u0027, \u0027JSON array of items with only product_id and qty, e.g. [{\"product_id\":\"G500\",\"qty\":2}]\u0027) }}"
+                                                                          },
+                                                                "schema":  [
+                                                                               {
+                                                                                   "id":  "items",
+                                                                                   "displayName":  "items",
+                                                                                   "required":  true,
+                                                                                   "defaultMatch":  false,
+                                                                                   "display":  true,
+                                                                                   "type":  "any",
+                                                                                   "canBeUsedToMatch":  true
+                                                                               }
+                                                                           ]
+                                                            }
+                                     }
+                  },
+                  {
+                      "id":  "0da3df00-7c7a-400d-90ba-e3fe7012f9c0",
+                      "name":  "save_order",
+                      "type":  "@n8n/n8n-nodes-langchain.toolWorkflow",
+                      "typeVersion":  2.2,
+                      "position":  [
+                                       1632,
+                                       352
+                                   ],
+                      "parameters":  {
+                                         "description":  "Saves a Pending order ONLY after the customer explicitly confirms the order items, exact total returned by calculate_total, name, full address, and 6-digit pincode. Never pass amounts; the tool recomputes from Products and Config sheets.",
+                                         "source":  "database",
+                                         "workflowId":  {
+                                                            "__rl":  true,
+                                                            "mode":  "id",
+                                                            "value":  "0R9jjXBV3ZMyYyKe",
+                                                            "cachedResultName":  "Save Order"
+                                                        },
+                                         "workflowInputs":  {
+                                                                "mappingMode":  "defineBelow",
+                                                                "value":  {
+                                                                              "phone":  "={{ $(\u0027Extract Message \u0026 Config\u0027).first().json.phone10 }}",
+                                                                              "name":  "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI(\u0027name\u0027, \u0027Customer full name\u0027) }}",
+                                                                              "address":  "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI(\u0027address\u0027, \u0027Full delivery street address with landmark/city/state\u0027) }}",
+                                                                              "pincode":  "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI(\u0027pincode\u0027, \u00276-digit Indian delivery pincode\u0027) }}",
+                                                                              "items":  "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI(\u0027items\u0027, \u0027JSON array of ordered items with ONLY product_id and qty\u0027) }}",
+                                                                              "order_id":  ""
+                                                                          },
+                                                                "schema":  [
+                                                                               {
+                                                                                   "id":  "phone",
+                                                                                   "displayName":  "phone",
+                                                                                   "required":  true,
+                                                                                   "defaultMatch":  false,
+                                                                                   "display":  true,
+                                                                                   "type":  "string",
+                                                                                   "canBeUsedToMatch":  true
+                                                                               },
+                                                                               {
+                                                                                   "id":  "name",
+                                                                                   "displayName":  "name",
+                                                                                   "required":  true,
+                                                                                   "defaultMatch":  false,
+                                                                                   "display":  true,
+                                                                                   "type":  "string",
+                                                                                   "canBeUsedToMatch":  false
+                                                                               },
+                                                                               {
+                                                                                   "id":  "address",
+                                                                                   "displayName":  "address",
+                                                                                   "required":  true,
+                                                                                   "defaultMatch":  false,
+                                                                                   "display":  true,
+                                                                                   "type":  "string",
+                                                                                   "canBeUsedToMatch":  false
+                                                                               },
+                                                                               {
+                                                                                   "id":  "pincode",
+                                                                                   "displayName":  "pincode",
+                                                                                   "required":  true,
+                                                                                   "defaultMatch":  false,
+                                                                                   "display":  true,
+                                                                                   "type":  "string",
+                                                                                   "canBeUsedToMatch":  false
+                                                                               },
+                                                                               {
+                                                                                   "id":  "items",
+                                                                                   "displayName":  "items",
+                                                                                   "required":  true,
+                                                                                   "defaultMatch":  false,
+                                                                                   "display":  true,
+                                                                                   "type":  "any",
+                                                                                   "canBeUsedToMatch":  false
+                                                                               },
+                                                                               {
+                                                                                   "id":  "order_id",
+                                                                                   "displayName":  "order_id",
+                                                                                   "required":  false,
+                                                                                   "defaultMatch":  false,
+                                                                                   "display":  true,
+                                                                                   "type":  "string",
+                                                                                   "canBeUsedToMatch":  false
+                                                                               }
+                                                                           ]
+                                                            }
+                                     }
+                  },
+                  {
+                      "id":  "e1d8c0e7-450a-45fc-bf6a-6a99c78c5e4f",
+                      "name":  "create_payment_link",
+                      "type":  "@n8n/n8n-nodes-langchain.toolWorkflow",
+                      "typeVersion":  2.2,
+                      "position":  [
+                                       1760,
+                                       352
+                                   ],
+                      "parameters":  {
+                                         "description":  "Creates a Razorpay payment link for an already-saved Pending order_id. ONLY call after save_order succeeds AND the customer explicitly confirmed they want to pay now. Never invent an order_id or amount.",
+                                         "source":  "database",
+                                         "workflowId":  {
+                                                            "__rl":  true,
+                                                            "mode":  "id",
+                                                            "value":  "3ypbAOiyrzx8LlXm",
+                                                            "cachedResultName":  "Create Payment Link"
+                                                        },
+                                         "workflowInputs":  {
+                                                                "mappingMode":  "defineBelow",
+                                                                "value":  {
+                                                                              "order_id":  "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI(\u0027order_id\u0027, \u0027The exact order_id returned by save_order\u0027) }}"
+                                                                          },
+                                                                "schema":  [
+                                                                               {
+                                                                                   "id":  "order_id",
+                                                                                   "displayName":  "order_id",
+                                                                                   "required":  true,
+                                                                                   "defaultMatch":  false,
+                                                                                   "display":  true,
+                                                                                   "type":  "string",
+                                                                                   "canBeUsedToMatch":  true
+                                                                               }
+                                                                           ]
+                                                            }
+                                     }
+                  },
+                  {
+                      "id":  "9aa26b76-b50a-4cad-b643-6fd030f41203",
+                      "name":  "send_product_photo",
+                      "type":  "@n8n/n8n-nodes-langchain.toolWorkflow",
+                      "typeVersion":  2.2,
+                      "position":  [
+                                       1888,
+                                       352
+                                   ],
+                      "parameters":  {
+                                         "description":  "Sends a product photo directly to the customer on WhatsApp by product_id. Use when a customer asks to see a product image.",
+                                         "source":  "database",
+                                         "workflowId":  {
+                                                            "__rl":  true,
+                                                            "mode":  "id",
+                                                            "value":  "66GT9tw7QnbAI50W",
+                                                            "cachedResultName":  "Send Product Photo"
+                                                        },
+                                         "workflowInputs":  {
+                                                                "mappingMode":  "defineBelow",
+                                                                "value":  {
+                                                                              "phone":  "={{ $(\u0027Extract Message \u0026 Config\u0027).first().json.wa_phone }}",
+                                                                              "product_id":  "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI(\u0027product_id\u0027, \u0027Product ID from catalog, e.g. G500\u0027) }}",
+                                                                              "caption":  "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI(\u0027caption\u0027, \u0027Optional short caption (leave empty for default name+price)\u0027) }}"
+                                                                          },
+                                                                "schema":  [
+                                                                               {
+                                                                                   "id":  "phone",
+                                                                                   "displayName":  "phone",
+                                                                                   "required":  true,
+                                                                                   "defaultMatch":  false,
+                                                                                   "display":  true,
+                                                                                   "type":  "string",
+                                                                                   "canBeUsedToMatch":  true
+                                                                               },
+                                                                               {
+                                                                                   "id":  "product_id",
+                                                                                   "displayName":  "product_id",
+                                                                                   "required":  true,
+                                                                                   "defaultMatch":  false,
+                                                                                   "display":  true,
+                                                                                   "type":  "string",
+                                                                                   "canBeUsedToMatch":  false
+                                                                               },
+                                                                               {
+                                                                                   "id":  "caption",
+                                                                                   "displayName":  "caption",
+                                                                                   "required":  false,
+                                                                                   "defaultMatch":  false,
+                                                                                   "display":  true,
+                                                                                   "type":  "string",
+                                                                                   "canBeUsedToMatch":  false
+                                                                               }
+                                                                           ]
+                                                            }
+                                     }
+                  },
+                  {
+                      "id":  "1111c2f1-dfb1-464d-80e3-0ffe08bb2db6",
+                      "name":  "handoff_to_human",
+                      "type":  "@n8n/n8n-nodes-langchain.toolWorkflow",
+                      "typeVersion":  2.2,
+                      "position":  [
+                                       2016,
+                                       352
+                                   ],
+                      "parameters":  {
+                                         "description":  "MANDATORY escalation tool. Call immediately for refunds, cancellations, complaints, damaged orders, payment disputes, or when the customer asks for a human. Pauses the bot and alerts the owner.",
+                                         "source":  "database",
+                                         "workflowId":  {
+                                                            "__rl":  true,
+                                                            "mode":  "id",
+                                                            "value":  "F4VaFkDQ7y2ewegF",
+                                                            "cachedResultName":  "Handoff to Human"
+                                                        },
+                                         "workflowInputs":  {
+                                                                "mappingMode":  "defineBelow",
+                                                                "value":  {
+                                                                              "phone":  "={{ $(\u0027Extract Message \u0026 Config\u0027).first().json.phone10 }}",
+                                                                              "customer_name":  "={{ $(\u0027Extract Message \u0026 Config\u0027).first().json.customer_name }}",
+                                                                              "reason":  "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI(\u0027reason\u0027, \u0027Short reason: refund, cancel, complaint, human_request, etc.\u0027) }}",
+                                                                              "summary":  "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI(\u0027summary\u0027, \u0027Concise 1-2 line summary of the issue for the owner\u0027) }}"
+                                                                          },
+                                                                "schema":  [
+                                                                               {
+                                                                                   "id":  "phone",
+                                                                                   "displayName":  "phone",
+                                                                                   "required":  true,
+                                                                                   "defaultMatch":  false,
+                                                                                   "display":  true,
+                                                                                   "type":  "string",
+                                                                                   "canBeUsedToMatch":  true
+                                                                               },
+                                                                               {
+                                                                                   "id":  "customer_name",
+                                                                                   "displayName":  "customer_name",
+                                                                                   "required":  false,
+                                                                                   "defaultMatch":  false,
+                                                                                   "display":  true,
+                                                                                   "type":  "string",
+                                                                                   "canBeUsedToMatch":  false
+                                                                               },
+                                                                               {
+                                                                                   "id":  "reason",
+                                                                                   "displayName":  "reason",
+                                                                                   "required":  true,
+                                                                                   "defaultMatch":  false,
+                                                                                   "display":  true,
+                                                                                   "type":  "string",
+                                                                                   "canBeUsedToMatch":  false
+                                                                               },
+                                                                               {
+                                                                                   "id":  "summary",
+                                                                                   "displayName":  "summary",
+                                                                                   "required":  false,
+                                                                                   "defaultMatch":  false,
+                                                                                   "display":  true,
+                                                                                   "type":  "string",
+                                                                                   "canBeUsedToMatch":  false
+                                                                               }
+                                                                           ]
+                                                            }
+                                     }
+                  },
+                  {
+                      "id":  "51b9a472-6066-4b31-b2a6-a985307cb188",
+                      "name":  "Send WhatsApp Reply",
+                      "type":  "n8n-nodes-base.whatsApp",
+                      "typeVersion":  1.2,
+                      "position":  [
+                                       2224,
+                                       240
+                                   ],
+                      "parameters":  {
+                                         "resource":  "message",
+                                         "operation":  "send",
+                                         "phoneNumberId":  "\u003c__PLACEHOLDER_VALUE__WhatsApp Phone Number ID__\u003e",
+                                         "recipientPhoneNumber":  "={{ $(\u0027Extract Message \u0026 Config\u0027).item.json.wa_phone }}",
+                                         "messageType":  "text",
+                                         "textBody":  "={{ $(\u0027Sales AI Agent\u0027).item.json.output }}"
+                                     },
+                      "retryOnFail":  true,
+                      "maxTries":  2,
+                      "waitBetweenTries":  3000,
+                      "webhookId":  "02c84ddf-57ac-4d0a-a10f-2981d946f0e9"
+                  },
+                  {
+                      "id":  "41ac9c33-437d-4d8c-be1d-7fb83e0c0ff3",
+                      "name":  "Ask Customer to Type",
+                      "type":  "n8n-nodes-base.whatsApp",
+                      "typeVersion":  1.2,
+                      "position":  [
+                                       1632,
+                                       528
+                                   ],
+                      "parameters":  {
+                                         "resource":  "message",
+                                         "operation":  "send",
+                                         "phoneNumberId":  "\u003c__PLACEHOLDER_VALUE__WhatsApp Phone Number ID__\u003e",
+                                         "recipientPhoneNumber":  "={{ $(\u0027Extract Message \u0026 Config\u0027).item.json.wa_phone }}",
+                                         "messageType":  "text",
+                                         "textBody":  "=Namaste {{ $(\u0027Extract Message \u0026 Config\u0027).item.json.customer_name }} {{ $(\u0027Extract Message \u0026 Config\u0027).item.json.call_customer }}! Abhi main voice note, photo ya file process nahi kar sakta/sakti. Kripya apna sawal ya order details *text* mein likhkar bhej dijiye."
+                                     },
+                      "retryOnFail":  true,
+                      "maxTries":  2,
+                      "waitBetweenTries":  3000,
+                      "webhookId":  "cbff76bf-dccd-4159-ae57-fb9025562449"
+                  }
+              ],
+    "connections":  {
+                        "WhatsApp Trigger":  {
+                                                 "main":  [
+                                                              [
+                                                                  {
+                                                                      "node":  "Real Customer Message?",
+                                                                      "type":  "main",
+                                                                      "index":  0
+                                                                  }
+                                                              ]
+                                                          ]
+                                             },
+                        "Real Customer Message?":  {
+                                                       "main":  [
+                                                                    [
+                                                                        {
+                                                                            "node":  "Skip Duplicate msg_id",
+                                                                            "type":  "main",
+                                                                            "index":  0
+                                                                        }
+                                                                    ]
+                                                                ]
+                                                   },
+                        "Skip Duplicate msg_id":  {
+                                                      "main":  [
+                                                                   [
+                                                                       {
+                                                                           "node":  "Mark msg_id Processed",
+                                                                           "type":  "main",
+                                                                           "index":  0
+                                                                       }
+                                                                   ]
+                                                               ]
+                                                  },
+                        "Mark msg_id Processed":  {
+                                                      "main":  [
+                                                                   [
+                                                                       {
+                                                                           "node":  "Read Config",
+                                                                           "type":  "main",
+                                                                           "index":  0
+                                                                       }
+                                                                   ]
+                                                               ]
+                                                  },
+                        "Read Config":  {
+                                            "main":  [
+                                                         [
+                                                             {
+                                                                 "node":  "Read Customers",
+                                                                 "type":  "main",
+                                                                 "index":  0
+                                                             }
+                                                         ]
+                                                     ]
+                                        },
+                        "Read Customers":  {
+                                               "main":  [
+                                                            [
+                                                                {
+                                                                    "node":  "Extract Message \u0026 Config",
+                                                                    "type":  "main",
+                                                                    "index":  0
+                                                                }
+                                                            ]
+                                                        ]
+                                           },
+                        "Extract Message \u0026 Config":  {
+                                                              "main":  [
+                                                                           [
+                                                                               {
+                                                                                   "node":  "Bot Active?",
+                                                                                   "type":  "main",
+                                                                                   "index":  0
+                                                                               }
+                                                                           ]
+                                                                       ]
+                                                          },
+                        "Bot Active?":  {
+                                            "main":  [
+                                                         [
+                                                             {
+                                                                 "node":  "Is Text Message?",
+                                                                 "type":  "main",
+                                                                 "index":  0
+                                                             }
+                                                         ]
+                                                     ]
+                                        },
+                        "Is Text Message?":  {
+                                                 "main":  [
+                                                              [
+                                                                  {
+                                                                      "node":  "Sales AI Agent",
+                                                                      "type":  "main",
+                                                                      "index":  0
+                                                                  }
+                                                              ],
+                                                              [
+                                                                  {
+                                                                      "node":  "Ask Customer to Type",
+                                                                      "type":  "main",
+                                                                      "index":  0
+                                                                  }
+                                                              ]
+                                                          ]
+                                             },
+                        "Sales AI Agent":  {
+                                               "main":  [
+                                                            [
+                                                                {
+                                                                    "node":  "Send WhatsApp Reply",
+                                                                    "type":  "main",
+                                                                    "index":  0
+                                                                }
+                                                            ]
+                                                        ]
+                                           },
+                        "LLM Chat Model":  {
+                                               "ai_languageModel":  [
+                                                                        [
+                                                                            {
+                                                                                "node":  "Sales AI Agent",
+                                                                                "type":  "ai_languageModel",
+                                                                                "index":  0
+                                                                            }
+                                                                        ]
+                                                                    ]
+                                           },
+                        "Simple Memory (phone)":  {
+                                                      "ai_memory":  [
+                                                                        [
+                                                                            {
+                                                                                "node":  "Sales AI Agent",
+                                                                                "type":  "ai_memory",
+                                                                                "index":  0
+                                                                            }
+                                                                        ]
+                                                                    ]
+                                                  },
+                        "calculate_total":  {
+                                                "ai_tool":  [
+                                                                [
+                                                                    {
+                                                                        "node":  "Sales AI Agent",
+                                                                        "type":  "ai_tool",
+                                                                        "index":  0
+                                                                    }
+                                                                ]
+                                                            ]
+                                            },
+                        "save_order":  {
+                                           "ai_tool":  [
+                                                           [
+                                                               {
+                                                                   "node":  "Sales AI Agent",
+                                                                   "type":  "ai_tool",
+                                                                   "index":  0
+                                                               }
+                                                           ]
+                                                       ]
+                                       },
+                        "create_payment_link":  {
+                                                    "ai_tool":  [
+                                                                    [
+                                                                        {
+                                                                            "node":  "Sales AI Agent",
+                                                                            "type":  "ai_tool",
+                                                                            "index":  0
+                                                                        }
+                                                                    ]
+                                                                ]
+                                                },
+                        "send_product_photo":  {
+                                                   "ai_tool":  [
+                                                                   [
+                                                                       {
+                                                                           "node":  "Sales AI Agent",
+                                                                           "type":  "ai_tool",
+                                                                           "index":  0
+                                                                       }
+                                                                   ]
+                                                               ]
+                                               },
+                        "handoff_to_human":  {
+                                                 "ai_tool":  [
+                                                                 [
+                                                                     {
+                                                                         "node":  "Sales AI Agent",
+                                                                         "type":  "ai_tool",
+                                                                         "index":  0
+                                                                     }
+                                                                 ]
+                                                             ]
+                                             }
+                    },
+    "nodeGroups":  [
+                       {
+                           "id":  "80034fba-6df2-4e9c-adab-4af6f2a99da4",
+                           "name":  "Filter and load context",
+                           "nodeNames":  [
+                                             "Real Customer Message?",
+                                             "Skip Duplicate msg_id",
+                                             "Mark msg_id Processed",
+                                             "Read Config",
+                                             "Read Customers",
+                                             "Extract Message \u0026 Config"
+                                         ],
+                           "description":  "Ignores status updates and duplicate msg_id, then loads Config and Customers context"
+                       },
+                       {
+                           "id":  "acd1024d-b8ad-4b32-a5a3-617588629ae2",
+                           "name":  "AI sales response",
+                           "nodeNames":  [
+                                             "Bot Active?",
+                                             "Is Text Message?",
+                                             "Ask Customer to Type",
+                                             "Sales AI Agent",
+                                             "LLM Chat Model",
+                                             "Simple Memory (phone)",
+                                             "calculate_total",
+                                             "save_order",
+                                             "create_payment_link",
+                                             "send_product_photo",
+                                             "handoff_to_human",
+                                             "Send WhatsApp Reply"
+                                         ],
+                           "description":  "Checks bot_paused, asks text-only for voice/images, runs AI Agent with 5 tools, replies on WhatsApp"
+                       }
+                   ]
+}
