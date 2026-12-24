@@ -1,0 +1,449 @@
+﻿{
+    "name":  "Create Payment Link",
+    "id":  "3ypbAOiyrzx8LlXm",
+    "active":  false,
+    "description":  "Creates a Razorpay payment link (amount in paise, 2-hour expiry, reference_id=order_id) strictly from Orders sheet total — never from AI input. Saves payment_link_id and payment_link_url back to Orders.",
+    "settings":  {
+                     "timezone":  "Asia/Kolkata",
+                     "saveDataErrorExecution":  "all",
+                     "saveDataSuccessExecution":  "all",
+                     "executionOrder":  "v1"
+                 },
+    "tags":  [
+                 {
+                     "name":  "d2c-whatsapp"
+                 },
+                 {
+                     "name":  "subworkflow"
+                 },
+                 {
+                     "name":  "tool"
+                 },
+                 {
+                     "name":  "payment"
+                 }
+             ],
+    "nodes":  [
+                  {
+                      "id":  "894e3db2-7976-4a15-b635-c4dd75f2f469",
+                      "name":  "When Called by Workflow",
+                      "type":  "n8n-nodes-base.executeWorkflowTrigger",
+                      "typeVersion":  1.3,
+                      "position":  [
+                                       0,
+                                       0
+                                   ],
+                      "parameters":  {
+                                         "inputSource":  "workflowInputs",
+                                         "workflowInputs":  {
+                                                                "values":  [
+                                                                               {
+                                                                                   "name":  "order_id",
+                                                                                   "type":  "string"
+                                                                               }
+                                                                           ]
+                                                            }
+                                     }
+                  },
+                  {
+                      "id":  "21a01621-23b6-4fe7-9b0b-f8c6d87fc2f4",
+                      "name":  "Read Orders",
+                      "type":  "n8n-nodes-base.googleSheets",
+                      "typeVersion":  4.7,
+                      "position":  [
+                                       224,
+                                       0
+                                   ],
+                      "parameters":  {
+                                         "resource":  "sheet",
+                                         "operation":  "read",
+                                         "documentId":  {
+                                                            "__rl":  true,
+                                                            "mode":  "list",
+                                                            "value":  "",
+                                                            "cachedResultName":  "D2C WhatsApp Sales DB"
+                                                        },
+                                         "sheetName":  {
+                                                           "__rl":  true,
+                                                           "mode":  "name",
+                                                           "value":  "Orders"
+                                                       }
+                                     },
+                      "executeOnce":  true,
+                      "retryOnFail":  true,
+                      "maxTries":  2,
+                      "waitBetweenTries":  3000,
+                      "alwaysOutputData":  true
+                  },
+                  {
+                      "id":  "f0649549-fd52-474f-aa7c-f194f30249d9",
+                      "name":  "Read Config",
+                      "type":  "n8n-nodes-base.googleSheets",
+                      "typeVersion":  4.7,
+                      "position":  [
+                                       448,
+                                       0
+                                   ],
+                      "parameters":  {
+                                         "resource":  "sheet",
+                                         "operation":  "read",
+                                         "documentId":  {
+                                                            "__rl":  true,
+                                                            "mode":  "list",
+                                                            "value":  "",
+                                                            "cachedResultName":  "D2C WhatsApp Sales DB"
+                                                        },
+                                         "sheetName":  {
+                                                           "__rl":  true,
+                                                           "mode":  "name",
+                                                           "value":  "Config"
+                                                       }
+                                     },
+                      "executeOnce":  true,
+                      "retryOnFail":  true,
+                      "maxTries":  2,
+                      "waitBetweenTries":  3000,
+                      "alwaysOutputData":  true
+                  },
+                  {
+                      "id":  "e22b791e-0a98-4774-b6e8-c180d344190b",
+                      "name":  "Prepare Razorpay Payload",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       672,
+                                       0
+                                   ],
+                      "parameters":  {
+                                         "mode":  "runOnceForAllItems",
+                                         "language":  "javaScript",
+                                         "jsCode":  "const requestedId = String($(\u0027When Called by Workflow\u0027).first().json.order_id ?? \u0027\u0027).trim().toUpperCase();\nif (!requestedId) {\n  return [{ json: { valid: false, error: \u0027order_id is required\u0027 } }];\n}\n\nconst orderRow = $(\u0027Read Orders\u0027)\n  .all()\n  .map((i) =\u003e i.json)\n  .find((r) =\u003e String(r?.order_id ?? \u0027\u0027).trim().toUpperCase() === requestedId);\n\nif (!orderRow) {\n  return [{ json: { valid: false, error: \u0027Order not found: \u0027 + requestedId } }];\n}\n\nif (String(orderRow.status ?? \u0027\u0027).trim() !== \u0027Pending\u0027) {\n  return [{ json: { valid: false, error: \u0027Payment link allowed only for Pending orders. Current status: \u0027 + orderRow.status } }];\n}\n\n// Re-use existing link if already created for this order\nif (String(orderRow.payment_link_url ?? \u0027\u0027).trim()) {\n  return [{\n    json: {\n      valid: false,\n      already_exists: true,\n      order_id: orderRow.order_id,\n      payment_link_id: orderRow.payment_link_id,\n      payment_link_url: orderRow.payment_link_url,\n      total: orderRow.total,\n      error: \u0027Payment link already exists for this order.\u0027,\n    },\n  }];\n}\n\n// Strictly use Orders sheet total — NEVER accept any amount from caller/AI\nconst totalInr = Number(orderRow.total);\nif (!Number.isFinite(totalInr) || totalInr \u003c= 0) {\n  return [{ json: { valid: false, error: \u0027Invalid order total in Orders sheet for \u0027 + requestedId } }];\n}\n\nconst amountPaise = Math.round(totalInr * 100);\nconst expireBy = Math.floor(Date.now() / 1000) + 7200; // 2 hours\n\nconst configRows = $(\u0027Read Config\u0027).all().map((i) =\u003e i.json).filter((r) =\u003e r \u0026\u0026 r.key);\nconst config = {};\nfor (const row of configRows) config[String(row.key).trim()] = row.value;\nconst brandName = String(config.brand_name ?? \u0027D2C Brand\u0027).trim();\n\nconst phoneDigits = String(orderRow.phone ?? \u0027\u0027).replace(/[^0-9]/g, \u0027\u0027);\nconst contact = phoneDigits.length === 10 ? \u0027+91\u0027 + phoneDigits : \u0027+\u0027 + phoneDigits;\n\nreturn [{\n  json: {\n    valid: true,\n    order_id: String(orderRow.order_id).trim(),\n    amount_paise: amountPaise,\n    amount_inr: totalInr.toFixed(2),\n    expire_by: expireBy,\n    description: brandName + \u0027 Order \u0027 + String(orderRow.order_id).trim(),\n    customer_name: String(orderRow.name ?? \u0027Customer\u0027).trim(),\n    customer_contact: contact,\n    reference_id: String(orderRow.order_id).trim(),\n    notes: {\n      order_id: String(orderRow.order_id).trim(),\n      phone: phoneDigits,\n    },\n  },\n}];"
+                                     }
+                  },
+                  {
+                      "id":  "e7eb1d20-edec-4def-87d8-5d4c627ef9f1",
+                      "name":  "Can Create Link?",
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2.4,
+                      "position":  [
+                                       944,
+                                       256
+                                   ],
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+                                                                            "caseSensitive":  true,
+                                                                            "leftValue":  "",
+                                                                            "typeValidation":  "strict"
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "leftValue":  "={{ $(\u0027Prepare Razorpay Payload\u0027).item.json.valid }}",
+                                                                                   "operator":  {
+                                                                                                    "type":  "boolean",
+                                                                                                    "operation":  "true",
+                                                                                                    "singleValue":  true
+                                                                                                }
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        }
+                                     }
+                  },
+                  {
+                      "id":  "0f6b6f48-5058-41e8-98f7-642ed40d700e",
+                      "name":  "Create Razorpay Payment Link",
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.5,
+                      "position":  [
+                                       1168,
+                                       176
+                                   ],
+                      "parameters":  {
+                                         "method":  "POST",
+                                         "url":  "https://api.razorpay.com/v1/payment_links",
+                                         "authentication":  "genericCredentialType",
+                                         "genericAuthType":  "httpBasicAuth",
+                                         "sendBody":  true,
+                                         "contentType":  "json",
+                                         "specifyBody":  "json",
+                                         "jsonBody":  "={{ { amount: $(\u0027Prepare Razorpay Payload\u0027).item.json.amount_paise, currency: \u0027INR\u0027, accept_partial: false, expire_by: $(\u0027Prepare Razorpay Payload\u0027).item.json.expire_by, reference_id: $(\u0027Prepare Razorpay Payload\u0027).item.json.reference_id, description: $(\u0027Prepare Razorpay Payload\u0027).item.json.description, customer: { name: $(\u0027Prepare Razorpay Payload\u0027).item.json.customer_name, contact: $(\u0027Prepare Razorpay Payload\u0027).item.json.customer_contact }, notify: { sms: false, email: false }, reminder_enable: false, notes: $(\u0027Prepare Razorpay Payload\u0027).item.json.notes } }}"
+                                     },
+                      "retryOnFail":  true,
+                      "maxTries":  2,
+                      "waitBetweenTries":  3000,
+                      "onError":  "continueErrorOutput"
+                  },
+                  {
+                      "id":  "320ffbdd-f99e-4fab-b967-3bfde5d99e54",
+                      "name":  "Save Payment Link to Order",
+                      "type":  "n8n-nodes-base.googleSheets",
+                      "typeVersion":  4.7,
+                      "position":  [
+                                       1392,
+                                       128
+                                   ],
+                      "parameters":  {
+                                         "resource":  "sheet",
+                                         "operation":  "update",
+                                         "documentId":  {
+                                                            "__rl":  true,
+                                                            "mode":  "list",
+                                                            "value":  "",
+                                                            "cachedResultName":  "D2C WhatsApp Sales DB"
+                                                        },
+                                         "sheetName":  {
+                                                           "__rl":  true,
+                                                           "mode":  "name",
+                                                           "value":  "Orders"
+                                                       },
+                                         "columns":  {
+                                                         "mappingMode":  "defineBelow",
+                                                         "matchingColumns":  [
+                                                                                 "order_id"
+                                                                             ],
+                                                         "value":  {
+                                                                       "order_id":  "={{ $(\u0027Prepare Razorpay Payload\u0027).item.json.order_id }}",
+                                                                       "payment_link_id":  "={{ $(\u0027Create Razorpay Payment Link\u0027).item.json.id }}",
+                                                                       "payment_link_url":  "={{ $(\u0027Create Razorpay Payment Link\u0027).item.json.short_url }}"
+                                                                   },
+                                                         "schema":  [
+                                                                        {
+                                                                            "id":  "order_id",
+                                                                            "displayName":  "order_id",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  true,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  true
+                                                                        },
+                                                                        {
+                                                                            "id":  "payment_link_id",
+                                                                            "displayName":  "payment_link_id",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "payment_link_url",
+                                                                            "displayName":  "payment_link_url",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        }
+                                                                    ]
+                                                     }
+                                     },
+                      "retryOnFail":  true,
+                      "maxTries":  2,
+                      "waitBetweenTries":  3000
+                  },
+                  {
+                      "id":  "467a554e-800a-4704-acfb-5ef941cf5043",
+                      "name":  "Return Payment Link",
+                      "type":  "n8n-nodes-base.set",
+                      "typeVersion":  3.5,
+                      "position":  [
+                                       1616,
+                                       128
+                                   ],
+                      "parameters":  {
+                                         "mode":  "manual",
+                                         "includeOtherFields":  false,
+                                         "assignments":  {
+                                                             "assignments":  [
+                                                                                 {
+                                                                                     "id":  "success",
+                                                                                     "name":  "success",
+                                                                                     "type":  "boolean",
+                                                                                     "value":  true
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "order_id",
+                                                                                     "name":  "order_id",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ $(\u0027Prepare Razorpay Payload\u0027).item.json.order_id }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "amount_inr",
+                                                                                     "name":  "amount_inr",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ $(\u0027Prepare Razorpay Payload\u0027).item.json.amount_inr }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "payment_link_id",
+                                                                                     "name":  "payment_link_id",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ $(\u0027Create Razorpay Payment Link\u0027).item.json.id }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "payment_link_url",
+                                                                                     "name":  "payment_link_url",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ $(\u0027Create Razorpay Payment Link\u0027).item.json.short_url }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "expires_in",
+                                                                                     "name":  "expires_in",
+                                                                                     "type":  "string",
+                                                                                     "value":  "2 hours"
+                                                                                 }
+                                                                             ]
+                                                         }
+                                     }
+                  },
+                  {
+                      "id":  "2de5c850-3566-41f6-ab33-f437b6171329",
+                      "name":  "Return Error",
+                      "type":  "n8n-nodes-base.set",
+                      "typeVersion":  3.5,
+                      "position":  [
+                                       1392,
+                                       352
+                                   ],
+                      "parameters":  {
+                                         "mode":  "manual",
+                                         "includeOtherFields":  false,
+                                         "assignments":  {
+                                                             "assignments":  [
+                                                                                 {
+                                                                                     "id":  "success",
+                                                                                     "name":  "success",
+                                                                                     "type":  "boolean",
+                                                                                     "value":  "={{ Boolean($(\u0027Prepare Razorpay Payload\u0027).item.json.already_exists) }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "order_id",
+                                                                                     "name":  "order_id",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ $(\u0027Prepare Razorpay Payload\u0027).item.json.order_id ?? \u0027\u0027 }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "payment_link_url",
+                                                                                     "name":  "payment_link_url",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ $(\u0027Prepare Razorpay Payload\u0027).item.json.payment_link_url ?? \u0027\u0027 }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "error",
+                                                                                     "name":  "error",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ $(\u0027Prepare Razorpay Payload\u0027).item.json.error ?? $json.error?.message ?? $json.message ?? \u0027Payment link creation failed\u0027 }}"
+                                                                                 }
+                                                                             ]
+                                                         }
+                                     }
+                  }
+              ],
+    "connections":  {
+                        "When Called by Workflow":  {
+                                                        "main":  [
+                                                                     [
+                                                                         {
+                                                                             "node":  "Read Orders",
+                                                                             "type":  "main",
+                                                                             "index":  0
+                                                                         }
+                                                                     ]
+                                                                 ]
+                                                    },
+                        "Read Orders":  {
+                                            "main":  [
+                                                         [
+                                                             {
+                                                                 "node":  "Read Config",
+                                                                 "type":  "main",
+                                                                 "index":  0
+                                                             }
+                                                         ]
+                                                     ]
+                                        },
+                        "Read Config":  {
+                                            "main":  [
+                                                         [
+                                                             {
+                                                                 "node":  "Prepare Razorpay Payload",
+                                                                 "type":  "main",
+                                                                 "index":  0
+                                                             }
+                                                         ]
+                                                     ]
+                                        },
+                        "Prepare Razorpay Payload":  {
+                                                         "main":  [
+                                                                      [
+                                                                          {
+                                                                              "node":  "Can Create Link?",
+                                                                              "type":  "main",
+                                                                              "index":  0
+                                                                          }
+                                                                      ]
+                                                                  ]
+                                                     },
+                        "Can Create Link?":  {
+                                                 "main":  [
+                                                              [
+                                                                  {
+                                                                      "node":  "Create Razorpay Payment Link",
+                                                                      "type":  "main",
+                                                                      "index":  0
+                                                                  }
+                                                              ],
+                                                              [
+                                                                  {
+                                                                      "node":  "Return Error",
+                                                                      "type":  "main",
+                                                                      "index":  0
+                                                                  }
+                                                              ]
+                                                          ]
+                                             },
+                        "Create Razorpay Payment Link":  {
+                                                             "main":  [
+                                                                          [
+                                                                              {
+                                                                                  "node":  "Save Payment Link to Order",
+                                                                                  "type":  "main",
+                                                                                  "index":  0
+                                                                              }
+                                                                          ],
+                                                                          [
+                                                                              {
+                                                                                  "node":  "Return Error",
+                                                                                  "type":  "main",
+                                                                                  "index":  0
+                                                                              }
+                                                                          ]
+                                                                      ]
+                                                         },
+                        "Save Payment Link to Order":  {
+                                                           "main":  [
+                                                                        [
+                                                                            {
+                                                                                "node":  "Return Payment Link",
+                                                                                "type":  "main",
+                                                                                "index":  0
+                                                                            }
+                                                                        ]
+                                                                    ]
+                                                       }
+                    },
+    "nodeGroups":  [
+                       {
+                           "id":  "0ddcd86c-abfb-4f88-a537-efdf4e12ebb0",
+                           "name":  "Create and store link",
+                           "nodeNames":  [
+                                             "Can Create Link?",
+                                             "Create Razorpay Payment Link",
+                                             "Save Payment Link to Order",
+                                             "Return Payment Link",
+                                             "Return Error"
+                                         ],
+                           "description":  "Calls Razorpay Payment Links API with Orders total in paise and writes short_url back to Orders"
+                       }
+                   ]
+}
