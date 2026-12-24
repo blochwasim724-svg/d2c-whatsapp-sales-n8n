@@ -1,0 +1,617 @@
+﻿{
+    "name":  "Save Order",
+    "id":  "0R9jjXBV3ZMyYyKe",
+    "active":  false,
+    "description":  "Validates and saves a Pending order to the Orders sheet. Recomputes authoritative prices by calling Calculate Total (never trusts AI totals), validates 10-digit phone, 6-digit pincode, and unique order_id.",
+    "settings":  {
+                     "timezone":  "Asia/Kolkata",
+                     "saveDataErrorExecution":  "all",
+                     "saveDataSuccessExecution":  "all",
+                     "executionOrder":  "v1"
+                 },
+    "tags":  [
+                 {
+                     "name":  "d2c-whatsapp"
+                 },
+                 {
+                     "name":  "subworkflow"
+                 },
+                 {
+                     "name":  "tool"
+                 }
+             ],
+    "nodes":  [
+                  {
+                      "id":  "c116e428-90e3-4965-83e7-3bece686dbf8",
+                      "name":  "When Called by Workflow",
+                      "type":  "n8n-nodes-base.executeWorkflowTrigger",
+                      "typeVersion":  1.3,
+                      "position":  [
+                                       0,
+                                       96
+                                   ],
+                      "parameters":  {
+                                         "inputSource":  "workflowInputs",
+                                         "workflowInputs":  {
+                                                                "values":  [
+                                                                               {
+                                                                                   "name":  "phone",
+                                                                                   "type":  "string"
+                                                                               },
+                                                                               {
+                                                                                   "name":  "name",
+                                                                                   "type":  "string"
+                                                                               },
+                                                                               {
+                                                                                   "name":  "address",
+                                                                                   "type":  "string"
+                                                                               },
+                                                                               {
+                                                                                   "name":  "pincode",
+                                                                                   "type":  "string"
+                                                                               },
+                                                                               {
+                                                                                   "name":  "items",
+                                                                                   "type":  "any"
+                                                                               },
+                                                                               {
+                                                                                   "name":  "order_id",
+                                                                                   "type":  "string"
+                                                                               }
+                                                                           ]
+                                                            }
+                                     }
+                  },
+                  {
+                      "id":  "58e5e25e-8534-4da4-8aff-c79248059294",
+                      "name":  "Calculate Authoritative Total",
+                      "type":  "n8n-nodes-base.executeWorkflow",
+                      "typeVersion":  1.4,
+                      "position":  [
+                                       224,
+                                       96
+                                   ],
+                      "parameters":  {
+                                         "source":  "database",
+                                         "workflowId":  {
+                                                            "__rl":  true,
+                                                            "mode":  "id",
+                                                            "value":  "1Ovj5CTEQm46t11j",
+                                                            "cachedResultName":  "Calculate Total"
+                                                        },
+                                         "workflowInputs":  {
+                                                                "mappingMode":  "defineBelow",
+                                                                "value":  {
+                                                                              "items":  "={{ $(\u0027When Called by Workflow\u0027).first().json.items }}"
+                                                                          },
+                                                                "schema":  [
+                                                                               {
+                                                                                   "id":  "items",
+                                                                                   "displayName":  "items",
+                                                                                   "required":  false,
+                                                                                   "defaultMatch":  false,
+                                                                                   "display":  true,
+                                                                                   "type":  "any",
+                                                                                   "canBeUsedToMatch":  true
+                                                                               }
+                                                                           ]
+                                                            },
+                                         "mode":  "once"
+                                     }
+                  },
+                  {
+                      "id":  "4b6c0eb6-520f-43de-8a8f-c9eb5f23bcc4",
+                      "name":  "Read Existing Orders",
+                      "type":  "n8n-nodes-base.googleSheets",
+                      "typeVersion":  4.7,
+                      "position":  [
+                                       448,
+                                       96
+                                   ],
+                      "parameters":  {
+                                         "resource":  "sheet",
+                                         "operation":  "read",
+                                         "documentId":  {
+                                                            "__rl":  true,
+                                                            "mode":  "list",
+                                                            "value":  "",
+                                                            "cachedResultName":  "D2C WhatsApp Sales DB"
+                                                        },
+                                         "sheetName":  {
+                                                           "__rl":  true,
+                                                           "mode":  "name",
+                                                           "value":  "Orders"
+                                                       }
+                                     },
+                      "executeOnce":  true,
+                      "retryOnFail":  true,
+                      "maxTries":  2,
+                      "waitBetweenTries":  3000,
+                      "alwaysOutputData":  true
+                  },
+                  {
+                      "id":  "13b1bb3c-26c4-460c-ac2d-13674692fe1d",
+                      "name":  "Validate Order",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       672,
+                                       96
+                                   ],
+                      "parameters":  {
+                                         "mode":  "runOnceForAllItems",
+                                         "language":  "javaScript",
+                                         "jsCode":  "const input = $(\u0027When Called by Workflow\u0027).first().json;\nconst calc = $(\u0027Calculate Authoritative Total\u0027).first().json;\n\n// Always reject if authoritative price calculator failed\nif (!calc || calc.success !== true) {\n  return [{ json: { valid: false, error: calc?.error || \u0027Failed to calculate order total from Products/Config sheets.\u0027 } }];\n}\n\n// Validate 10-digit Indian phone number (allow optional +91 / 91 prefix)\nconst rawPhoneDigits = String(input.phone ?? \u0027\u0027).replace(/[^0-9]/g, \u0027\u0027);\nconst phone = rawPhoneDigits.length === 12 \u0026\u0026 rawPhoneDigits.startsWith(\u002791\u0027)\n  ? rawPhoneDigits.slice(2)\n  : rawPhoneDigits;\nif (!/^[0-9]{10}$/.test(phone)) {\n  return [{ json: { valid: false, error: \u0027Invalid phone number. Must be exactly 10 digits.\u0027 } }];\n}\n\n// Validate 6-digit pincode\nconst pincode = String(input.pincode ?? \u0027\u0027).replace(/[^0-9]/g, \u0027\u0027);\nif (!/^[0-9]{6}$/.test(pincode)) {\n  return [{ json: { valid: false, error: \u0027Invalid pincode. Must be exactly 6 digits.\u0027 } }];\n}\n\n// Validate customer name and delivery address\nconst name = String(input.name ?? \u0027\u0027).trim();\nconst address = String(input.address ?? \u0027\u0027).trim();\nif (!name) {\n  return [{ json: { valid: false, error: \u0027Customer name is required.\u0027 } }];\n}\nif (address.length \u003c 5) {\n  return [{ json: { valid: false, error: \u0027Full delivery address is required.\u0027 } }];\n}\n\n// Existing order IDs for strict uniqueness check\nconst existingIds = new Set(\n  $(\u0027Read Existing Orders\u0027)\n    .all()\n    .map((i) =\u003e String(i.json?.order_id ?? \u0027\u0027).trim().toUpperCase())\n    .filter(Boolean)\n);\n\nconst nowIst = $now.setZone(\u0027Asia/Kolkata\u0027);\nconst dateStamp = nowIst.toFormat(\u0027yyyyMMdd\u0027);\nlet orderId = String(input.order_id ?? \u0027\u0027).trim().toUpperCase();\n\nif (orderId) {\n  if (existingIds.has(orderId)) {\n    return [{ json: { valid: false, error: \u0027Duplicate order_id: \u0027 + orderId } }];\n  }\n} else {\n  const chars = \u0027ABCDEFGHJKLMNPQRSTUVWXYZ23456789\u0027;\n  let tries = 0;\n  do {\n    let suffix = \u0027\u0027;\n    for (let i = 0; i \u003c 6; i++) {\n      suffix += chars.charAt(Math.floor(Math.random() * chars.length));\n    }\n    orderId = \u0027ORD-\u0027 + dateStamp + \u0027-\u0027 + suffix;\n    tries++;\n  } while (existingIds.has(orderId) \u0026\u0026 tries \u003c 20);\n  if (existingIds.has(orderId)) {\n    return [{ json: { valid: false, error: \u0027Could not generate a unique order_id. Please retry.\u0027 } }];\n  }\n}\n\nreturn [{\n  json: {\n    valid: true,\n    order_id: orderId,\n    created_at: nowIst.toFormat(\u0027yyyy-MM-dd HH:mm:ss\u0027),\n    phone,\n    name,\n    address,\n    pincode,\n    items: JSON.stringify(calc.lines),\n    lines: calc.lines,\n    subtotal: calc.subtotal,\n    discount: calc.discount,\n    delivery: calc.delivery,\n    total: calc.total,\n    status: \u0027Pending\u0027,\n    payment_link_id: \u0027\u0027,\n    payment_link_url: \u0027\u0027,\n    payment_id: \u0027\u0027,\n    tracking_id: \u0027\u0027,\n    courier: \u0027\u0027,\n    tracking_link: \u0027\u0027,\n    shipped_notified: \u0027no\u0027,\n  },\n}];"
+                                     }
+                  },
+                  {
+                      "id":  "03a46f89-698a-4bc5-9823-62f8ed1bc9c7",
+                      "name":  "Is Order Valid?",
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2.4,
+                      "position":  [
+                                       896,
+                                       96
+                                   ],
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+                                                                            "caseSensitive":  true,
+                                                                            "leftValue":  "",
+                                                                            "typeValidation":  "strict"
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "leftValue":  "={{ $(\u0027Validate Order\u0027).item.json.valid }}",
+                                                                                   "operator":  {
+                                                                                                    "type":  "boolean",
+                                                                                                    "operation":  "true",
+                                                                                                    "singleValue":  true
+                                                                                                }
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        }
+                                     }
+                  },
+                  {
+                      "id":  "a1ad7e93-4e73-4973-bb01-ea92e11dc1d0",
+                      "name":  "Append Order to Sheet",
+                      "type":  "n8n-nodes-base.googleSheets",
+                      "typeVersion":  4.7,
+                      "position":  [
+                                       1120,
+                                       0
+                                   ],
+                      "parameters":  {
+                                         "resource":  "sheet",
+                                         "operation":  "append",
+                                         "documentId":  {
+                                                            "__rl":  true,
+                                                            "mode":  "list",
+                                                            "value":  "",
+                                                            "cachedResultName":  "D2C WhatsApp Sales DB"
+                                                        },
+                                         "sheetName":  {
+                                                           "__rl":  true,
+                                                           "mode":  "name",
+                                                           "value":  "Orders"
+                                                       },
+                                         "columns":  {
+                                                         "mappingMode":  "defineBelow",
+                                                         "value":  {
+                                                                       "order_id":  "={{ $(\u0027Validate Order\u0027).item.json.order_id }}",
+                                                                       "created_at":  "={{ $(\u0027Validate Order\u0027).item.json.created_at }}",
+                                                                       "phone":  "={{ $(\u0027Validate Order\u0027).item.json.phone }}",
+                                                                       "name":  "={{ $(\u0027Validate Order\u0027).item.json.name }}",
+                                                                       "address":  "={{ $(\u0027Validate Order\u0027).item.json.address }}",
+                                                                       "pincode":  "={{ $(\u0027Validate Order\u0027).item.json.pincode }}",
+                                                                       "items":  "={{ $(\u0027Validate Order\u0027).item.json.items }}",
+                                                                       "subtotal":  "={{ $(\u0027Validate Order\u0027).item.json.subtotal }}",
+                                                                       "discount":  "={{ $(\u0027Validate Order\u0027).item.json.discount }}",
+                                                                       "delivery":  "={{ $(\u0027Validate Order\u0027).item.json.delivery }}",
+                                                                       "total":  "={{ $(\u0027Validate Order\u0027).item.json.total }}",
+                                                                       "status":  "={{ $(\u0027Validate Order\u0027).item.json.status }}",
+                                                                       "payment_link_id":  "={{ $(\u0027Validate Order\u0027).item.json.payment_link_id }}",
+                                                                       "payment_link_url":  "={{ $(\u0027Validate Order\u0027).item.json.payment_link_url }}",
+                                                                       "payment_id":  "={{ $(\u0027Validate Order\u0027).item.json.payment_id }}",
+                                                                       "tracking_id":  "={{ $(\u0027Validate Order\u0027).item.json.tracking_id }}",
+                                                                       "courier":  "={{ $(\u0027Validate Order\u0027).item.json.courier }}",
+                                                                       "tracking_link":  "={{ $(\u0027Validate Order\u0027).item.json.tracking_link }}",
+                                                                       "shipped_notified":  "={{ $(\u0027Validate Order\u0027).item.json.shipped_notified }}"
+                                                                   },
+                                                         "schema":  [
+                                                                        {
+                                                                            "id":  "order_id",
+                                                                            "displayName":  "order_id",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  true
+                                                                        },
+                                                                        {
+                                                                            "id":  "created_at",
+                                                                            "displayName":  "created_at",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "phone",
+                                                                            "displayName":  "phone",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "name",
+                                                                            "displayName":  "name",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "address",
+                                                                            "displayName":  "address",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "pincode",
+                                                                            "displayName":  "pincode",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "items",
+                                                                            "displayName":  "items",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "subtotal",
+                                                                            "displayName":  "subtotal",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "discount",
+                                                                            "displayName":  "discount",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "delivery",
+                                                                            "displayName":  "delivery",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "total",
+                                                                            "displayName":  "total",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "status",
+                                                                            "displayName":  "status",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "payment_link_id",
+                                                                            "displayName":  "payment_link_id",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "payment_link_url",
+                                                                            "displayName":  "payment_link_url",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "payment_id",
+                                                                            "displayName":  "payment_id",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "tracking_id",
+                                                                            "displayName":  "tracking_id",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "courier",
+                                                                            "displayName":  "courier",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "tracking_link",
+                                                                            "displayName":  "tracking_link",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "shipped_notified",
+                                                                            "displayName":  "shipped_notified",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        }
+                                                                    ]
+                                                     }
+                                     },
+                      "retryOnFail":  true,
+                      "maxTries":  2,
+                      "waitBetweenTries":  3000
+                  },
+                  {
+                      "id":  "48fba06b-565a-457d-b577-d821fc30b3e1",
+                      "name":  "Return Saved Order",
+                      "type":  "n8n-nodes-base.set",
+                      "typeVersion":  3.5,
+                      "position":  [
+                                       1344,
+                                       0
+                                   ],
+                      "parameters":  {
+                                         "mode":  "manual",
+                                         "includeOtherFields":  false,
+                                         "assignments":  {
+                                                             "assignments":  [
+                                                                                 {
+                                                                                     "id":  "success",
+                                                                                     "name":  "success",
+                                                                                     "type":  "boolean",
+                                                                                     "value":  true
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "order_id",
+                                                                                     "name":  "order_id",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ $(\u0027Validate Order\u0027).item.json.order_id }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "status",
+                                                                                     "name":  "status",
+                                                                                     "type":  "string",
+                                                                                     "value":  "Pending"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "phone",
+                                                                                     "name":  "phone",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ $(\u0027Validate Order\u0027).item.json.phone }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "name",
+                                                                                     "name":  "name",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ $(\u0027Validate Order\u0027).item.json.name }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "address",
+                                                                                     "name":  "address",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ $(\u0027Validate Order\u0027).item.json.address }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "pincode",
+                                                                                     "name":  "pincode",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ $(\u0027Validate Order\u0027).item.json.pincode }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "lines",
+                                                                                     "name":  "lines",
+                                                                                     "type":  "array",
+                                                                                     "value":  "={{ $(\u0027Validate Order\u0027).item.json.lines }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "subtotal",
+                                                                                     "name":  "subtotal",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ $(\u0027Validate Order\u0027).item.json.subtotal }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "discount",
+                                                                                     "name":  "discount",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ $(\u0027Validate Order\u0027).item.json.discount }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "delivery",
+                                                                                     "name":  "delivery",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ $(\u0027Validate Order\u0027).item.json.delivery }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "total",
+                                                                                     "name":  "total",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ $(\u0027Validate Order\u0027).item.json.total }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "created_at",
+                                                                                     "name":  "created_at",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ $(\u0027Validate Order\u0027).item.json.created_at }}"
+                                                                                 }
+                                                                             ]
+                                                         }
+                                     }
+                  },
+                  {
+                      "id":  "e3734dc6-1f49-4af2-99b5-4c58d60aab3d",
+                      "name":  "Return Validation Error",
+                      "type":  "n8n-nodes-base.set",
+                      "typeVersion":  3.5,
+                      "position":  [
+                                       1120,
+                                       192
+                                   ],
+                      "parameters":  {
+                                         "mode":  "manual",
+                                         "includeOtherFields":  false,
+                                         "assignments":  {
+                                                             "assignments":  [
+                                                                                 {
+                                                                                     "id":  "success",
+                                                                                     "name":  "success",
+                                                                                     "type":  "boolean",
+                                                                                     "value":  false
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "error",
+                                                                                     "name":  "error",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ $(\u0027Validate Order\u0027).item.json.error }}"
+                                                                                 }
+                                                                             ]
+                                                         }
+                                     }
+                  }
+              ],
+    "connections":  {
+                        "When Called by Workflow":  {
+                                                        "main":  [
+                                                                     [
+                                                                         {
+                                                                             "node":  "Calculate Authoritative Total",
+                                                                             "type":  "main",
+                                                                             "index":  0
+                                                                         }
+                                                                     ]
+                                                                 ]
+                                                    },
+                        "Calculate Authoritative Total":  {
+                                                              "main":  [
+                                                                           [
+                                                                               {
+                                                                                   "node":  "Read Existing Orders",
+                                                                                   "type":  "main",
+                                                                                   "index":  0
+                                                                               }
+                                                                           ]
+                                                                       ]
+                                                          },
+                        "Read Existing Orders":  {
+                                                     "main":  [
+                                                                  [
+                                                                      {
+                                                                          "node":  "Validate Order",
+                                                                          "type":  "main",
+                                                                          "index":  0
+                                                                      }
+                                                                  ]
+                                                              ]
+                                                 },
+                        "Validate Order":  {
+                                               "main":  [
+                                                            [
+                                                                {
+                                                                    "node":  "Is Order Valid?",
+                                                                    "type":  "main",
+                                                                    "index":  0
+                                                                }
+                                                            ]
+                                                        ]
+                                           },
+                        "Is Order Valid?":  {
+                                                "main":  [
+                                                             [
+                                                                 {
+                                                                     "node":  "Append Order to Sheet",
+                                                                     "type":  "main",
+                                                                     "index":  0
+                                                                 }
+                                                             ],
+                                                             [
+                                                                 {
+                                                                     "node":  "Return Validation Error",
+                                                                     "type":  "main",
+                                                                     "index":  0
+                                                                 }
+                                                             ]
+                                                         ]
+                                            },
+                        "Append Order to Sheet":  {
+                                                      "main":  [
+                                                                   [
+                                                                       {
+                                                                           "node":  "Return Saved Order",
+                                                                           "type":  "main",
+                                                                           "index":  0
+                                                                       }
+                                                                   ]
+                                                               ]
+                                                  }
+                    },
+    "nodeGroups":  [
+                       {
+                           "id":  "a80fae7a-fec3-474a-b491-b1b52c85851a",
+                           "name":  "Save valid order",
+                           "nodeNames":  [
+                                             "Is Order Valid?",
+                                             "Append Order to Sheet",
+                                             "Return Saved Order",
+                                             "Return Validation Error"
+                                         ],
+                           "description":  "Validates order fields, appends valid Pending orders to Orders sheet, and returns result"
+                       }
+                   ]
+}
