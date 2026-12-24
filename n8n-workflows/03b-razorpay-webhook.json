@@ -1,0 +1,1229 @@
+﻿{
+    "name":  "Razorpay Webhook",
+    "id":  "eWYq930X10wZ27sb",
+    "active":  false,
+    "description":  "Razorpay webhook handler: verifies HMAC-SHA256 signature, skips duplicate events via Data Table, updates Orders/Customers, sends order_confirmed or payment_failed WhatsApp template, plus 15-min check sending payment_pending once after 1 hour.",
+    "settings":  {
+                     "timezone":  "Asia/Kolkata",
+                     "saveDataErrorExecution":  "all",
+                     "saveDataSuccessExecution":  "all",
+                     "executionOrder":  "v1"
+                 },
+    "tags":  [
+                 {
+                     "name":  "d2c-whatsapp"
+                 },
+                 {
+                     "name":  "payment"
+                 },
+                 {
+                     "name":  "webhook"
+                 }
+             ],
+    "nodes":  [
+                  {
+                      "id":  "8362d1af-5df3-46c7-badc-4a6e38453305",
+                      "name":  "Razorpay Webhook",
+                      "type":  "n8n-nodes-base.webhook",
+                      "typeVersion":  2.3,
+                      "position":  [
+                                       0,
+                                       0
+                                   ],
+                      "parameters":  {
+                                         "httpMethod":  "POST",
+                                         "path":  "razorpay-webhook",
+                                         "authentication":  "none",
+                                         "responseMode":  "responseNode",
+                                         "options":  {
+                                                         "rawBody":  true
+                                                     }
+                                     },
+                      "webhookId":  "74f10fd7-c5b7-434c-bdd7-60092746228a"
+                  },
+                  {
+                      "id":  "24e4f227-24ef-4a9e-98c3-410e933fea41",
+                      "name":  "Compute Webhook HMAC",
+                      "type":  "n8n-nodes-base.crypto",
+                      "typeVersion":  2,
+                      "position":  [
+                                       272,
+                                       224
+                                   ],
+                      "parameters":  {
+                                         "action":  "hmac",
+                                         "type":  "SHA256",
+                                         "binaryData":  false,
+                                         "value":  "={{ $json.rawBody ?? JSON.stringify($json.body ?? $json) }}",
+                                         "dataPropertyName":  "computed_signature",
+                                         "encoding":  "hex"
+                                     }
+                  },
+                  {
+                      "id":  "8af95e33-f8e9-4e19-bec5-0287fadb1980",
+                      "name":  "Signature Valid?",
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2.4,
+                      "position":  [
+                                       496,
+                                       224
+                                   ],
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+                                                                            "caseSensitive":  true,
+                                                                            "leftValue":  "",
+                                                                            "typeValidation":  "strict"
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "leftValue":  "={{ String($(\u0027Compute Webhook HMAC\u0027).item.json.computed_signature ?? \u0027\u0027).toLowerCase() }}",
+                                                                                   "operator":  {
+                                                                                                    "type":  "string",
+                                                                                                    "operation":  "equals"
+                                                                                                },
+                                                                                   "rightValue":  "={{ String($(\u0027Razorpay Webhook\u0027).item.json.headers?.[\u0027x-razorpay-signature\u0027] ?? \u0027\u0027).toLowerCase() }}"
+                                                                               },
+                                                                               {
+                                                                                   "leftValue":  "={{ String($(\u0027Razorpay Webhook\u0027).item.json.headers?.[\u0027x-razorpay-signature\u0027] ?? \u0027\u0027) }}",
+                                                                                   "operator":  {
+                                                                                                    "type":  "string",
+                                                                                                    "operation":  "notEmpty",
+                                                                                                    "singleValue":  true
+                                                                                                }
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        }
+                                     }
+                  },
+                  {
+                      "id":  "c22621ee-7b7a-4ece-83fc-df74de29d557",
+                      "name":  "Parse Razorpay Event",
+                      "type":  "n8n-nodes-base.set",
+                      "typeVersion":  3.5,
+                      "position":  [
+                                       720,
+                                       128
+                                   ],
+                      "parameters":  {
+                                         "mode":  "manual",
+                                         "includeOtherFields":  false,
+                                         "assignments":  {
+                                                             "assignments":  [
+                                                                                 {
+                                                                                     "id":  "event_type",
+                                                                                     "name":  "event_type",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ String($(\u0027Razorpay Webhook\u0027).item.json.body?.event ?? \u0027\u0027) }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "event_id",
+                                                                                     "name":  "event_id",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ String($(\u0027Razorpay Webhook\u0027).item.json.headers?.[\u0027x-razorpay-event-id\u0027] ?? (($(\u0027Razorpay Webhook\u0027).item.json.body?.event ?? \u0027evt\u0027) + \u0027:\u0027 + ($(\u0027Razorpay Webhook\u0027).item.json.body?.payload?.payment?.entity?.id ?? $(\u0027Razorpay Webhook\u0027).item.json.body?.payload?.payment_link?.entity?.id ?? $execution.id))) }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "order_id",
+                                                                                     "name":  "order_id",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ String($(\u0027Razorpay Webhook\u0027).item.json.body?.payload?.payment_link?.entity?.reference_id ?? $(\u0027Razorpay Webhook\u0027).item.json.body?.payload?.payment?.entity?.notes?.order_id ?? \u0027\u0027).trim() }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "payment_id",
+                                                                                     "name":  "payment_id",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ String($(\u0027Razorpay Webhook\u0027).item.json.body?.payload?.payment?.entity?.id ?? \u0027\u0027) }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "new_status",
+                                                                                     "name":  "new_status",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ [\u0027payment_link.paid\u0027, \u0027payment.captured\u0027].includes(String($(\u0027Razorpay Webhook\u0027).item.json.body?.event ?? \u0027\u0027)) ? \u0027Paid\u0027 : ([\u0027payment.failed\u0027, \u0027payment_link.expired\u0027, \u0027payment_link.cancelled\u0027].includes(String($(\u0027Razorpay Webhook\u0027).item.json.body?.event ?? \u0027\u0027)) ? \u0027Failed\u0027 : \u0027Ignore\u0027) }}"
+                                                                                 }
+                                                                             ]
+                                                         }
+                                     }
+                  },
+                  {
+                      "id":  "380644f3-04a8-4f5a-afbf-4bdad33a0801",
+                      "name":  "Skip Duplicate Event",
+                      "type":  "n8n-nodes-base.dataTable",
+                      "typeVersion":  1.1,
+                      "position":  [
+                                       944,
+                                       128
+                                   ],
+                      "parameters":  {
+                                         "resource":  "row",
+                                         "operation":  "rowNotExists",
+                                         "dataTableId":  {
+                                                             "__rl":  true,
+                                                             "mode":  "id",
+                                                             "value":  "rDfI9UCRaI9suNVV",
+                                                             "cachedResultName":  "processed_razorpay_events"
+                                                         },
+                                         "matchType":  "allConditions",
+                                         "filters":  {
+                                                         "conditions":  [
+                                                                            {
+                                                                                "keyName":  "event_id",
+                                                                                "keyValue":  "={{ $(\u0027Parse Razorpay Event\u0027).item.json.event_id }}"
+                                                                            }
+                                                                        ]
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "ee6b531e-e2b2-47ef-ab18-375a56893b79",
+                      "name":  "Paid or Failed Event?",
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2.4,
+                      "position":  [
+                                       1168,
+                                       128
+                                   ],
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+                                                                            "caseSensitive":  true,
+                                                                            "leftValue":  "",
+                                                                            "typeValidation":  "strict"
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "leftValue":  "={{ $(\u0027Parse Razorpay Event\u0027).item.json.new_status }}",
+                                                                                   "operator":  {
+                                                                                                    "type":  "string",
+                                                                                                    "operation":  "notEquals"
+                                                                                                },
+                                                                                   "rightValue":  "Ignore"
+                                                                               },
+                                                                               {
+                                                                                   "leftValue":  "={{ $(\u0027Parse Razorpay Event\u0027).item.json.order_id }}",
+                                                                                   "operator":  {
+                                                                                                    "type":  "string",
+                                                                                                    "operation":  "notEmpty",
+                                                                                                    "singleValue":  true
+                                                                                                }
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        }
+                                     }
+                  },
+                  {
+                      "id":  "d747429e-4bd0-4378-bbe5-019ca50ce855",
+                      "name":  "Mark Event Processed",
+                      "type":  "n8n-nodes-base.dataTable",
+                      "typeVersion":  1.1,
+                      "position":  [
+                                       800,
+                                       224
+                                   ],
+                      "parameters":  {
+                                         "resource":  "row",
+                                         "operation":  "insert",
+                                         "dataTableId":  {
+                                                             "__rl":  true,
+                                                             "mode":  "id",
+                                                             "value":  "rDfI9UCRaI9suNVV",
+                                                             "cachedResultName":  "processed_razorpay_events"
+                                                         },
+                                         "columns":  {
+                                                         "mappingMode":  "defineBelow",
+                                                         "value":  {
+                                                                       "event_id":  "={{ $(\u0027Parse Razorpay Event\u0027).item.json.event_id }}",
+                                                                       "event_type":  "={{ $(\u0027Parse Razorpay Event\u0027).item.json.event_type }}",
+                                                                       "order_id":  "={{ $(\u0027Parse Razorpay Event\u0027).item.json.order_id }}",
+                                                                       "processed_at":  "={{ $now.setZone(\u0027Asia/Kolkata\u0027).toFormat(\u0027yyyy-MM-dd HH:mm:ss\u0027) }}"
+                                                                   },
+                                                         "schema":  [
+                                                                        {
+                                                                            "id":  "event_id",
+                                                                            "displayName":  "event_id",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  true
+                                                                        },
+                                                                        {
+                                                                            "id":  "event_type",
+                                                                            "displayName":  "event_type",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "order_id",
+                                                                            "displayName":  "order_id",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "processed_at",
+                                                                            "displayName":  "processed_at",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        }
+                                                                    ]
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "43a63c7f-9889-46ab-a72e-9823f7817a83",
+                      "name":  "Read Orders",
+                      "type":  "n8n-nodes-base.googleSheets",
+                      "typeVersion":  4.7,
+                      "position":  [
+                                       1024,
+                                       224
+                                   ],
+                      "parameters":  {
+                                         "resource":  "sheet",
+                                         "operation":  "read",
+                                         "documentId":  {
+                                                            "__rl":  true,
+                                                            "mode":  "list",
+                                                            "value":  "",
+                                                            "cachedResultName":  "D2C WhatsApp Sales DB"
+                                                        },
+                                         "sheetName":  {
+                                                           "__rl":  true,
+                                                           "mode":  "name",
+                                                           "value":  "Orders"
+                                                       }
+                                     },
+                      "executeOnce":  true,
+                      "retryOnFail":  true,
+                      "maxTries":  2,
+                      "waitBetweenTries":  3000,
+                      "alwaysOutputData":  true
+                  },
+                  {
+                      "id":  "d2675b15-7288-48df-90df-27aab603d647",
+                      "name":  "Read Customers",
+                      "type":  "n8n-nodes-base.googleSheets",
+                      "typeVersion":  4.7,
+                      "position":  [
+                                       1248,
+                                       224
+                                   ],
+                      "parameters":  {
+                                         "resource":  "sheet",
+                                         "operation":  "read",
+                                         "documentId":  {
+                                                            "__rl":  true,
+                                                            "mode":  "list",
+                                                            "value":  "",
+                                                            "cachedResultName":  "D2C WhatsApp Sales DB"
+                                                        },
+                                         "sheetName":  {
+                                                           "__rl":  true,
+                                                           "mode":  "name",
+                                                           "value":  "Customers"
+                                                       }
+                                     },
+                      "executeOnce":  true,
+                      "retryOnFail":  true,
+                      "maxTries":  2,
+                      "waitBetweenTries":  3000,
+                      "alwaysOutputData":  true
+                  },
+                  {
+                      "id":  "a6ece918-9721-4476-bb51-faaadf016744",
+                      "name":  "Read Config",
+                      "type":  "n8n-nodes-base.googleSheets",
+                      "typeVersion":  4.7,
+                      "position":  [
+                                       1472,
+                                       224
+                                   ],
+                      "parameters":  {
+                                         "resource":  "sheet",
+                                         "operation":  "read",
+                                         "documentId":  {
+                                                            "__rl":  true,
+                                                            "mode":  "list",
+                                                            "value":  "",
+                                                            "cachedResultName":  "D2C WhatsApp Sales DB"
+                                                        },
+                                         "sheetName":  {
+                                                           "__rl":  true,
+                                                           "mode":  "name",
+                                                           "value":  "Config"
+                                                       }
+                                     },
+                      "executeOnce":  true,
+                      "retryOnFail":  true,
+                      "maxTries":  2,
+                      "waitBetweenTries":  3000,
+                      "alwaysOutputData":  true
+                  },
+                  {
+                      "id":  "46bc8953-19ed-4e18-b2a4-73d979c5a1c0",
+                      "name":  "Update Order Status",
+                      "type":  "n8n-nodes-base.googleSheets",
+                      "typeVersion":  4.7,
+                      "position":  [
+                                       1696,
+                                       224
+                                   ],
+                      "parameters":  {
+                                         "resource":  "sheet",
+                                         "operation":  "update",
+                                         "documentId":  {
+                                                            "__rl":  true,
+                                                            "mode":  "list",
+                                                            "value":  "",
+                                                            "cachedResultName":  "D2C WhatsApp Sales DB"
+                                                        },
+                                         "sheetName":  {
+                                                           "__rl":  true,
+                                                           "mode":  "name",
+                                                           "value":  "Orders"
+                                                       },
+                                         "columns":  {
+                                                         "mappingMode":  "defineBelow",
+                                                         "matchingColumns":  [
+                                                                                 "order_id"
+                                                                             ],
+                                                         "value":  {
+                                                                       "order_id":  "={{ $(\u0027Parse Razorpay Event\u0027).first().json.order_id }}",
+                                                                       "status":  "={{ $(\u0027Parse Razorpay Event\u0027).first().json.new_status }}",
+                                                                       "payment_id":  "={{ $(\u0027Parse Razorpay Event\u0027).first().json.payment_id }}"
+                                                                   },
+                                                         "schema":  [
+                                                                        {
+                                                                            "id":  "order_id",
+                                                                            "displayName":  "order_id",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  true,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  true
+                                                                        },
+                                                                        {
+                                                                            "id":  "status",
+                                                                            "displayName":  "status",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "payment_id",
+                                                                            "displayName":  "payment_id",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        }
+                                                                    ]
+                                                     }
+                                     },
+                      "executeOnce":  true,
+                      "retryOnFail":  true,
+                      "maxTries":  2,
+                      "waitBetweenTries":  3000
+                  },
+                  {
+                      "id":  "d42fabad-586d-45ee-a0d8-a2a26d01b29d",
+                      "name":  "Prepare Customer \u0026 Template Data",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       1920,
+                                       224
+                                   ],
+                      "parameters":  {
+                                         "mode":  "runOnceForAllItems",
+                                         "language":  "javaScript",
+                                         "jsCode":  "const evt = $(\u0027Parse Razorpay Event\u0027).first().json;\nconst order = $(\u0027Read Orders\u0027).all().map((i) =\u003e i.json).find((r) =\u003e String(r?.order_id ?? \u0027\u0027).trim() === evt.order_id) || {};\nconst phoneDigits = String(order.phone ?? \u0027\u0027).replace(/[^0-9]/g, \u0027\u0027);\nconst phone10 = phoneDigits.length === 12 \u0026\u0026 phoneDigits.startsWith(\u002791\u0027) ? phoneDigits.slice(2) : phoneDigits;\nconst waPhone = phone10.length === 10 ? \u002791\u0027 + phone10 : phoneDigits;\n\nconst customer = $(\u0027Read Customers\u0027).all().map((i) =\u003e i.json).find((c) =\u003e String(c?.phone ?? \u0027\u0027).replace(/[^0-9]/g, \u0027\u0027).slice(-10) === phone10) || {};\nconst config = {};\nfor (const r of $(\u0027Read Config\u0027).all().map((i) =\u003e i.json)) {\n  if (r \u0026\u0026 r.key) config[String(r.key).trim()] = r.value;\n}\n\nconst isPaid = evt.new_status === \u0027Paid\u0027;\nconst prevOrders = Number(customer.total_orders ?? 0) || 0;\nconst prevSpent = Number(customer.total_spent ?? 0) || 0;\nconst orderTotal = Number(order.total ?? 0) || 0;\nconst nowStr = $now.setZone(\u0027Asia/Kolkata\u0027).toFormat(\u0027yyyy-MM-dd HH:mm:ss\u0027);\n\nreturn [{\n  json: {\n    is_paid: isPaid,\n    order_id: evt.order_id,\n    payment_id: evt.payment_id,\n    wa_phone: waPhone,\n    phone: phone10,\n    name: String(order.name || customer.name || \u0027Customer\u0027).trim(),\n    first_seen: String(customer.first_seen || nowStr),\n    last_order_date: isPaid ? nowStr : String(customer.last_order_date ?? \u0027\u0027),\n    total_orders: isPaid ? prevOrders + 1 : prevOrders,\n    total_spent: (isPaid ? prevSpent + orderTotal : prevSpent).toFixed(2),\n    bot_paused: String(customer.bot_paused ?? \u0027FALSE\u0027),\n    tags: String(customer.tags ?? \u0027\u0027),\n    notes: String(customer.notes ?? \u0027\u0027),\n    order_total: orderTotal.toFixed(2),\n    coupon: String(config.after_payment_coupon ?? \u0027\u0027).trim(),\n    brand_name: String(config.brand_name ?? \u0027D2C Brand\u0027).trim(),\n  },\n}];"
+                                     }
+                  },
+                  {
+                      "id":  "949555f7-b668-4c55-8359-fddcbdcb47bd",
+                      "name":  "Payment Paid?",
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2.4,
+                      "position":  [
+                                       2144,
+                                       224
+                                   ],
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+                                                                            "caseSensitive":  true,
+                                                                            "leftValue":  "",
+                                                                            "typeValidation":  "strict"
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "leftValue":  "={{ $(\u0027Prepare Customer \u0026 Template Data\u0027).item.json.is_paid }}",
+                                                                                   "operator":  {
+                                                                                                    "type":  "boolean",
+                                                                                                    "operation":  "true",
+                                                                                                    "singleValue":  true
+                                                                                                }
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        }
+                                     }
+                  },
+                  {
+                      "id":  "46262fc2-56e4-4615-bf20-f3e855eac2c7",
+                      "name":  "Update Customers on Paid",
+                      "type":  "n8n-nodes-base.googleSheets",
+                      "typeVersion":  4.7,
+                      "position":  [
+                                       2368,
+                                       128
+                                   ],
+                      "parameters":  {
+                                         "resource":  "sheet",
+                                         "operation":  "appendOrUpdate",
+                                         "documentId":  {
+                                                            "__rl":  true,
+                                                            "mode":  "list",
+                                                            "value":  "",
+                                                            "cachedResultName":  "D2C WhatsApp Sales DB"
+                                                        },
+                                         "sheetName":  {
+                                                           "__rl":  true,
+                                                           "mode":  "name",
+                                                           "value":  "Customers"
+                                                       },
+                                         "columns":  {
+                                                         "mappingMode":  "defineBelow",
+                                                         "matchingColumns":  [
+                                                                                 "phone"
+                                                                             ],
+                                                         "value":  {
+                                                                       "phone":  "={{ $(\u0027Prepare Customer \u0026 Template Data\u0027).item.json.phone }}",
+                                                                       "name":  "={{ $(\u0027Prepare Customer \u0026 Template Data\u0027).item.json.name }}",
+                                                                       "first_seen":  "={{ $(\u0027Prepare Customer \u0026 Template Data\u0027).item.json.first_seen }}",
+                                                                       "last_order_date":  "={{ $(\u0027Prepare Customer \u0026 Template Data\u0027).item.json.last_order_date }}",
+                                                                       "total_orders":  "={{ $(\u0027Prepare Customer \u0026 Template Data\u0027).item.json.total_orders }}",
+                                                                       "total_spent":  "={{ $(\u0027Prepare Customer \u0026 Template Data\u0027).item.json.total_spent }}",
+                                                                       "bot_paused":  "={{ $(\u0027Prepare Customer \u0026 Template Data\u0027).item.json.bot_paused }}",
+                                                                       "tags":  "={{ $(\u0027Prepare Customer \u0026 Template Data\u0027).item.json.tags }}",
+                                                                       "notes":  "={{ $(\u0027Prepare Customer \u0026 Template Data\u0027).item.json.notes }}"
+                                                                   },
+                                                         "schema":  [
+                                                                        {
+                                                                            "id":  "phone",
+                                                                            "displayName":  "phone",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  true,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  true
+                                                                        },
+                                                                        {
+                                                                            "id":  "name",
+                                                                            "displayName":  "name",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "first_seen",
+                                                                            "displayName":  "first_seen",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "last_order_date",
+                                                                            "displayName":  "last_order_date",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "total_orders",
+                                                                            "displayName":  "total_orders",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "number",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "total_spent",
+                                                                            "displayName":  "total_spent",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "bot_paused",
+                                                                            "displayName":  "bot_paused",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "tags",
+                                                                            "displayName":  "tags",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "notes",
+                                                                            "displayName":  "notes",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        }
+                                                                    ]
+                                                     }
+                                     },
+                      "retryOnFail":  true,
+                      "maxTries":  2,
+                      "waitBetweenTries":  3000
+                  },
+                  {
+                      "id":  "9945f006-4a4a-4a56-8963-46ece8328fde",
+                      "name":  "Send order_confirmed Template",
+                      "type":  "n8n-nodes-base.whatsApp",
+                      "typeVersion":  1.2,
+                      "position":  [
+                                       2592,
+                                       128
+                                   ],
+                      "parameters":  {
+                                         "resource":  "message",
+                                         "operation":  "sendTemplate",
+                                         "phoneNumberId":  "\u003c__PLACEHOLDER_VALUE__WhatsApp Phone Number ID__\u003e",
+                                         "recipientPhoneNumber":  "={{ $(\u0027Prepare Customer \u0026 Template Data\u0027).item.json.wa_phone }}",
+                                         "template":  "order_confirmed|en",
+                                         "components":  {
+                                                            "component":  [
+                                                                              {
+                                                                                  "type":  "body",
+                                                                                  "bodyParameters":  {
+                                                                                                         "parameter":  [
+                                                                                                                           {
+                                                                                                                               "type":  "text",
+                                                                                                                               "text":  "={{ $(\u0027Prepare Customer \u0026 Template Data\u0027).item.json.name }}"
+                                                                                                                           },
+                                                                                                                           {
+                                                                                                                               "type":  "text",
+                                                                                                                               "text":  "={{ $(\u0027Prepare Customer \u0026 Template Data\u0027).item.json.order_id }}"
+                                                                                                                           },
+                                                                                                                           {
+                                                                                                                               "type":  "text",
+                                                                                                                               "text":  "={{ $(\u0027Prepare Customer \u0026 Template Data\u0027).item.json.order_total }}"
+                                                                                                                           },
+                                                                                                                           {
+                                                                                                                               "type":  "text",
+                                                                                                                               "text":  "={{ $(\u0027Prepare Customer \u0026 Template Data\u0027).item.json.coupon }}"
+                                                                                                                           }
+                                                                                                                       ]
+                                                                                                     }
+                                                                              }
+                                                                          ]
+                                                        }
+                                     },
+                      "retryOnFail":  true,
+                      "maxTries":  2,
+                      "waitBetweenTries":  3000,
+                      "onError":  "continueRegularOutput",
+                      "webhookId":  "2c9251c7-7d9c-447b-833e-854da2ed4029"
+                  },
+                  {
+                      "id":  "f6ed7ba9-66d3-47d6-b2fe-9519a3bb0aec",
+                      "name":  "Respond 200 OK",
+                      "type":  "n8n-nodes-base.respondToWebhook",
+                      "typeVersion":  1.5,
+                      "position":  [
+                                       2816,
+                                       224
+                                   ],
+                      "parameters":  {
+                                         "respondWith":  "json",
+                                         "responseBody":  "={{ JSON.stringify({ ok: true, order_id: $(\u0027Parse Razorpay Event\u0027).first().json.order_id, status: $(\u0027Parse Razorpay Event\u0027).first().json.new_status }) }}",
+                                         "options":  {
+                                                         "responseCode":  200
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "d4f5fb5a-4faf-4b0c-b116-4e1d2f2c33e1",
+                      "name":  "Send payment_failed Template",
+                      "type":  "n8n-nodes-base.whatsApp",
+                      "typeVersion":  1.2,
+                      "position":  [
+                                       2592,
+                                       320
+                                   ],
+                      "parameters":  {
+                                         "resource":  "message",
+                                         "operation":  "sendTemplate",
+                                         "phoneNumberId":  "\u003c__PLACEHOLDER_VALUE__WhatsApp Phone Number ID__\u003e",
+                                         "recipientPhoneNumber":  "={{ $(\u0027Prepare Customer \u0026 Template Data\u0027).item.json.wa_phone }}",
+                                         "template":  "payment_failed|en",
+                                         "components":  {
+                                                            "component":  [
+                                                                              {
+                                                                                  "type":  "body",
+                                                                                  "bodyParameters":  {
+                                                                                                         "parameter":  [
+                                                                                                                           {
+                                                                                                                               "type":  "text",
+                                                                                                                               "text":  "={{ $(\u0027Prepare Customer \u0026 Template Data\u0027).item.json.name }}"
+                                                                                                                           },
+                                                                                                                           {
+                                                                                                                               "type":  "text",
+                                                                                                                               "text":  "={{ $(\u0027Prepare Customer \u0026 Template Data\u0027).item.json.order_id }}"
+                                                                                                                           }
+                                                                                                                       ]
+                                                                                                     }
+                                                                              }
+                                                                          ]
+                                                        }
+                                     },
+                      "retryOnFail":  true,
+                      "maxTries":  2,
+                      "waitBetweenTries":  3000,
+                      "onError":  "continueRegularOutput",
+                      "webhookId":  "642d5d37-aae2-4992-80d9-f1114b97d71d"
+                  },
+                  {
+                      "id":  "daec02a7-c261-491d-ab3f-1fea39c78e31",
+                      "name":  "Respond 200 Ignored",
+                      "type":  "n8n-nodes-base.respondToWebhook",
+                      "typeVersion":  1.5,
+                      "position":  [
+                                       1392,
+                                       128
+                                   ],
+                      "parameters":  {
+                                         "respondWith":  "json",
+                                         "responseBody":  "={{ JSON.stringify({ ok: true, ignored: true }) }}",
+                                         "options":  {
+                                                         "responseCode":  200
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "5b38398d-9354-474a-8ff4-7e9a0e797661",
+                      "name":  "Respond 401 Invalid Signature",
+                      "type":  "n8n-nodes-base.respondToWebhook",
+                      "typeVersion":  1.5,
+                      "position":  [
+                                       720,
+                                       320
+                                   ],
+                      "parameters":  {
+                                         "respondWith":  "json",
+                                         "responseBody":  "={{ JSON.stringify({ ok: false, error: \u0027invalid_signature\u0027, message: \u0027Razorpay signature verification failed\u0027 }) }}",
+                                         "options":  {
+                                                         "responseCode":  401
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "088ccce5-a6d1-418b-84c0-3853eab708cd",
+                      "name":  "Every 15 Minutes Reminder Check",
+                      "type":  "n8n-nodes-base.scheduleTrigger",
+                      "typeVersion":  1.4,
+                      "position":  [
+                                       0,
+                                       224
+                                   ],
+                      "parameters":  {
+                                         "rule":  {
+                                                      "interval":  [
+                                                                       {
+                                                                           "field":  "minutes",
+                                                                           "minutesInterval":  15
+                                                                       }
+                                                                   ]
+                                                  }
+                                     }
+                  },
+                  {
+                      "id":  "f6728dbd-700c-47e9-a3a6-7e3be062d432",
+                      "name":  "Read Orders (Reminder)",
+                      "type":  "n8n-nodes-base.googleSheets",
+                      "typeVersion":  4.7,
+                      "position":  [
+                                       272,
+                                       352
+                                   ],
+                      "parameters":  {
+                                         "resource":  "sheet",
+                                         "operation":  "read",
+                                         "documentId":  {
+                                                            "__rl":  true,
+                                                            "mode":  "list",
+                                                            "value":  "",
+                                                            "cachedResultName":  "D2C WhatsApp Sales DB"
+                                                        },
+                                         "sheetName":  {
+                                                           "__rl":  true,
+                                                           "mode":  "name",
+                                                           "value":  "Orders"
+                                                       }
+                                     },
+                      "executeOnce":  true,
+                      "retryOnFail":  true,
+                      "maxTries":  2,
+                      "waitBetweenTries":  3000,
+                      "alwaysOutputData":  true
+                  },
+                  {
+                      "id":  "2c83f444-0f75-4949-9a3f-3fe85c27f3c7",
+                      "name":  "Get Sent Reminders",
+                      "type":  "n8n-nodes-base.dataTable",
+                      "typeVersion":  1.1,
+                      "position":  [
+                                       496,
+                                       352
+                                   ],
+                      "parameters":  {
+                                         "resource":  "row",
+                                         "operation":  "get",
+                                         "dataTableId":  {
+                                                             "__rl":  true,
+                                                             "mode":  "id",
+                                                             "value":  "l5Nqi1j0cN1JSrQI",
+                                                             "cachedResultName":  "payment_reminders_sent"
+                                                         },
+                                         "returnAll":  true
+                                     },
+                      "executeOnce":  true,
+                      "alwaysOutputData":  true
+                  },
+                  {
+                      "id":  "ed1a114c-bfd9-4e78-826e-cfd930afcb9c",
+                      "name":  "Find 1h Pending Orders",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       720,
+                                       352
+                                   ],
+                      "parameters":  {
+                                         "mode":  "runOnceForAllItems",
+                                         "language":  "javaScript",
+                                         "jsCode":  "const sentSet = new Set(\n  $(\u0027Get Sent Reminders\u0027).all().map((i) =\u003e String(i.json?.order_id ?? \u0027\u0027).trim()).filter(Boolean)\n);\nconst nowMs = Date.now();\nconst ONE_HOUR_MS = 60 * 60 * 1000;\nconst DAY_MS = 24 * 60 * 60 * 1000;\n\nconst due = [];\nfor (const item of $(\u0027Read Orders (Reminder)\u0027).all()) {\n  const o = item.json || {};\n  const orderId = String(o.order_id ?? \u0027\u0027).trim();\n  if (!orderId || sentSet.has(orderId)) continue;\n  if (String(o.status ?? \u0027\u0027).trim() !== \u0027Pending\u0027) continue;\n  if (!String(o.payment_link_url ?? \u0027\u0027).trim()) continue;\n  const createdStr = String(o.created_at ?? \u0027\u0027).trim().replace(\u0027 \u0027, \u0027T\u0027);\n  const createdMs = Date.parse(createdStr + (createdStr.includes(\u0027+\u0027) || createdStr.endsWith(\u0027Z\u0027) ? \u0027\u0027 : \u0027+05:30\u0027));\n  if (!Number.isFinite(createdMs)) continue;\n  const ageMs = nowMs - createdMs;\n  if (ageMs \u003e= ONE_HOUR_MS \u0026\u0026 ageMs \u003c= DAY_MS) {\n    const digits = String(o.phone ?? \u0027\u0027).replace(/[^0-9]/g, \u0027\u0027);\n    const waPhone = digits.length === 10 ? \u002791\u0027 + digits : digits;\n    due.push({\n      json: {\n        order_id: orderId,\n        name: String(o.name ?? \u0027Customer\u0027).trim(),\n        wa_phone: waPhone,\n        total: Number(o.total ?? 0).toFixed(2),\n        payment_link_url: String(o.payment_link_url).trim(),\n      },\n    });\n  }\n}\nreturn due;"
+                                     }
+                  },
+                  {
+                      "id":  "e6899018-fb2f-4489-9adc-a1e6ea300046",
+                      "name":  "Send payment_pending Template",
+                      "type":  "n8n-nodes-base.whatsApp",
+                      "typeVersion":  1.2,
+                      "position":  [
+                                       944,
+                                       352
+                                   ],
+                      "parameters":  {
+                                         "resource":  "message",
+                                         "operation":  "sendTemplate",
+                                         "phoneNumberId":  "\u003c__PLACEHOLDER_VALUE__WhatsApp Phone Number ID__\u003e",
+                                         "recipientPhoneNumber":  "={{ $json.wa_phone }}",
+                                         "template":  "payment_pending|en",
+                                         "components":  {
+                                                            "component":  [
+                                                                              {
+                                                                                  "type":  "body",
+                                                                                  "bodyParameters":  {
+                                                                                                         "parameter":  [
+                                                                                                                           {
+                                                                                                                               "type":  "text",
+                                                                                                                               "text":  "={{ $json.name }}"
+                                                                                                                           },
+                                                                                                                           {
+                                                                                                                               "type":  "text",
+                                                                                                                               "text":  "={{ $json.order_id }}"
+                                                                                                                           },
+                                                                                                                           {
+                                                                                                                               "type":  "text",
+                                                                                                                               "text":  "={{ $json.payment_link_url }}"
+                                                                                                                           }
+                                                                                                                       ]
+                                                                                                     }
+                                                                              }
+                                                                          ]
+                                                        }
+                                     },
+                      "retryOnFail":  true,
+                      "maxTries":  2,
+                      "waitBetweenTries":  3000,
+                      "onError":  "continueRegularOutput",
+                      "webhookId":  "2a4e6d50-159c-49a2-9359-0c4e9650d0b6"
+                  },
+                  {
+                      "id":  "b624eaac-0b8a-456e-8b16-a3e8ee261bcd",
+                      "name":  "Mark Reminder Sent",
+                      "type":  "n8n-nodes-base.dataTable",
+                      "typeVersion":  1.1,
+                      "position":  [
+                                       1168,
+                                       352
+                                   ],
+                      "parameters":  {
+                                         "resource":  "row",
+                                         "operation":  "insert",
+                                         "dataTableId":  {
+                                                             "__rl":  true,
+                                                             "mode":  "id",
+                                                             "value":  "l5Nqi1j0cN1JSrQI",
+                                                             "cachedResultName":  "payment_reminders_sent"
+                                                         },
+                                         "columns":  {
+                                                         "mappingMode":  "defineBelow",
+                                                         "value":  {
+                                                                       "order_id":  "={{ $(\u0027Find 1h Pending Orders\u0027).item.json.order_id }}",
+                                                                       "sent_at":  "={{ $now.setZone(\u0027Asia/Kolkata\u0027).toFormat(\u0027yyyy-MM-dd HH:mm:ss\u0027) }}"
+                                                                   },
+                                                         "schema":  [
+                                                                        {
+                                                                            "id":  "order_id",
+                                                                            "displayName":  "order_id",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  true
+                                                                        },
+                                                                        {
+                                                                            "id":  "sent_at",
+                                                                            "displayName":  "sent_at",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        }
+                                                                    ]
+                                                     }
+                                     }
+                  }
+              ],
+    "connections":  {
+                        "Razorpay Webhook":  {
+                                                 "main":  [
+                                                              [
+                                                                  {
+                                                                      "node":  "Compute Webhook HMAC",
+                                                                      "type":  "main",
+                                                                      "index":  0
+                                                                  }
+                                                              ]
+                                                          ]
+                                             },
+                        "Compute Webhook HMAC":  {
+                                                     "main":  [
+                                                                  [
+                                                                      {
+                                                                          "node":  "Signature Valid?",
+                                                                          "type":  "main",
+                                                                          "index":  0
+                                                                      }
+                                                                  ]
+                                                              ]
+                                                 },
+                        "Signature Valid?":  {
+                                                 "main":  [
+                                                              [
+                                                                  {
+                                                                      "node":  "Parse Razorpay Event",
+                                                                      "type":  "main",
+                                                                      "index":  0
+                                                                  }
+                                                              ],
+                                                              [
+                                                                  {
+                                                                      "node":  "Respond 401 Invalid Signature",
+                                                                      "type":  "main",
+                                                                      "index":  0
+                                                                  }
+                                                              ]
+                                                          ]
+                                             },
+                        "Parse Razorpay Event":  {
+                                                     "main":  [
+                                                                  [
+                                                                      {
+                                                                          "node":  "Skip Duplicate Event",
+                                                                          "type":  "main",
+                                                                          "index":  0
+                                                                      }
+                                                                  ]
+                                                              ]
+                                                 },
+                        "Skip Duplicate Event":  {
+                                                     "main":  [
+                                                                  [
+                                                                      {
+                                                                          "node":  "Paid or Failed Event?",
+                                                                          "type":  "main",
+                                                                          "index":  0
+                                                                      }
+                                                                  ]
+                                                              ]
+                                                 },
+                        "Paid or Failed Event?":  {
+                                                      "main":  [
+                                                                   [
+                                                                       {
+                                                                           "node":  "Mark Event Processed",
+                                                                           "type":  "main",
+                                                                           "index":  0
+                                                                       }
+                                                                   ],
+                                                                   [
+                                                                       {
+                                                                           "node":  "Respond 200 Ignored",
+                                                                           "type":  "main",
+                                                                           "index":  0
+                                                                       }
+                                                                   ]
+                                                               ]
+                                                  },
+                        "Mark Event Processed":  {
+                                                     "main":  [
+                                                                  [
+                                                                      {
+                                                                          "node":  "Read Orders",
+                                                                          "type":  "main",
+                                                                          "index":  0
+                                                                      }
+                                                                  ]
+                                                              ]
+                                                 },
+                        "Read Orders":  {
+                                            "main":  [
+                                                         [
+                                                             {
+                                                                 "node":  "Read Customers",
+                                                                 "type":  "main",
+                                                                 "index":  0
+                                                             }
+                                                         ]
+                                                     ]
+                                        },
+                        "Read Customers":  {
+                                               "main":  [
+                                                            [
+                                                                {
+                                                                    "node":  "Read Config",
+                                                                    "type":  "main",
+                                                                    "index":  0
+                                                                }
+                                                            ]
+                                                        ]
+                                           },
+                        "Read Config":  {
+                                            "main":  [
+                                                         [
+                                                             {
+                                                                 "node":  "Update Order Status",
+                                                                 "type":  "main",
+                                                                 "index":  0
+                                                             }
+                                                         ]
+                                                     ]
+                                        },
+                        "Update Order Status":  {
+                                                    "main":  [
+                                                                 [
+                                                                     {
+                                                                         "node":  "Prepare Customer \u0026 Template Data",
+                                                                         "type":  "main",
+                                                                         "index":  0
+                                                                     }
+                                                                 ]
+                                                             ]
+                                                },
+                        "Prepare Customer \u0026 Template Data":  {
+                                                                      "main":  [
+                                                                                   [
+                                                                                       {
+                                                                                           "node":  "Payment Paid?",
+                                                                                           "type":  "main",
+                                                                                           "index":  0
+                                                                                       }
+                                                                                   ]
+                                                                               ]
+                                                                  },
+                        "Payment Paid?":  {
+                                              "main":  [
+                                                           [
+                                                               {
+                                                                   "node":  "Update Customers on Paid",
+                                                                   "type":  "main",
+                                                                   "index":  0
+                                                               }
+                                                           ],
+                                                           [
+                                                               {
+                                                                   "node":  "Send payment_failed Template",
+                                                                   "type":  "main",
+                                                                   "index":  0
+                                                               }
+                                                           ]
+                                                       ]
+                                          },
+                        "Update Customers on Paid":  {
+                                                         "main":  [
+                                                                      [
+                                                                          {
+                                                                              "node":  "Send order_confirmed Template",
+                                                                              "type":  "main",
+                                                                              "index":  0
+                                                                          }
+                                                                      ]
+                                                                  ]
+                                                     },
+                        "Send order_confirmed Template":  {
+                                                              "main":  [
+                                                                           [
+                                                                               {
+                                                                                   "node":  "Respond 200 OK",
+                                                                                   "type":  "main",
+                                                                                   "index":  0
+                                                                               }
+                                                                           ]
+                                                                       ]
+                                                          },
+                        "Send payment_failed Template":  {
+                                                             "main":  [
+                                                                          [
+                                                                              {
+                                                                                  "node":  "Respond 200 OK",
+                                                                                  "type":  "main",
+                                                                                  "index":  0
+                                                                              }
+                                                                          ]
+                                                                      ]
+                                                         },
+                        "Every 15 Minutes Reminder Check":  {
+                                                                "main":  [
+                                                                             [
+                                                                                 {
+                                                                                     "node":  "Read Orders (Reminder)",
+                                                                                     "type":  "main",
+                                                                                     "index":  0
+                                                                                 }
+                                                                             ]
+                                                                         ]
+                                                            },
+                        "Read Orders (Reminder)":  {
+                                                       "main":  [
+                                                                    [
+                                                                        {
+                                                                            "node":  "Get Sent Reminders",
+                                                                            "type":  "main",
+                                                                            "index":  0
+                                                                        }
+                                                                    ]
+                                                                ]
+                                                   },
+                        "Get Sent Reminders":  {
+                                                   "main":  [
+                                                                [
+                                                                    {
+                                                                        "node":  "Find 1h Pending Orders",
+                                                                        "type":  "main",
+                                                                        "index":  0
+                                                                    }
+                                                                ]
+                                                            ]
+                                               },
+                        "Find 1h Pending Orders":  {
+                                                       "main":  [
+                                                                    [
+                                                                        {
+                                                                            "node":  "Send payment_pending Template",
+                                                                            "type":  "main",
+                                                                            "index":  0
+                                                                        }
+                                                                    ]
+                                                                ]
+                                                   },
+                        "Send payment_pending Template":  {
+                                                              "main":  [
+                                                                           [
+                                                                               {
+                                                                                   "node":  "Mark Reminder Sent",
+                                                                                   "type":  "main",
+                                                                                   "index":  0
+                                                                               }
+                                                                           ]
+                                                                       ]
+                                                          }
+                    },
+    "nodeGroups":  [
+                       {
+                           "id":  "0f2d1967-5fe7-4c0d-b845-ac5ccd6e040c",
+                           "name":  "1h pending reminder",
+                           "nodeNames":  [
+                                             "Read Orders (Reminder)",
+                                             "Get Sent Reminders",
+                                             "Find 1h Pending Orders",
+                                             "Send payment_pending Template",
+                                             "Mark Reminder Sent"
+                                         ],
+                           "description":  "Finds Pending orders 1h old not yet reminded and sends payment_pending template once via Data Table lock"
+                       },
+                       {
+                           "id":  "845f6221-35a1-46c0-919b-6b12b356ca19",
+                           "name":  "Process Razorpay webhook",
+                           "nodeNames":  [
+                                             "Compute Webhook HMAC",
+                                             "Signature Valid?",
+                                             "Respond 401 Invalid Signature",
+                                             "Parse Razorpay Event",
+                                             "Skip Duplicate Event",
+                                             "Paid or Failed Event?",
+                                             "Respond 200 Ignored",
+                                             "Mark Event Processed",
+                                             "Read Orders",
+                                             "Read Customers",
+                                             "Read Config",
+                                             "Update Order Status",
+                                             "Prepare Customer \u0026 Template Data",
+                                             "Payment Paid?",
+                                             "Update Customers on Paid",
+                                             "Send order_confirmed Template",
+                                             "Send payment_failed Template",
+                                             "Respond 200 OK"
+                                         ],
+                           "description":  "Verifies HMAC signature, skips duplicates, updates Orders/Customers, sends templates, and responds 200/401"
+                       }
+                   ]
+}
