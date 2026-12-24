@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>D2C WhatsApp CRM</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface2: #273549;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #22c55e;
+    --accent-dim: rgba(34, 197, 94, 0.16);
+    --blue: #38bdf8;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --purple: #a855f7;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    min-height: 100vh;
+  }
+  .container { max-width: 1120px; margin: 0 auto; padding: 14px; }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 12px 0 14px; border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  header h1 { font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  header h1 span.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); display: inline-block; }
+  .header-actions { display: flex; gap: 8px; align-items: center; }
+  button, .btn {
+    border: 1px solid var(--border); background: var(--surface2); color: var(--text);
+    padding: 8px 13px; border-radius: 8px; font-size: 0.85rem; cursor: pointer;
+    font-weight: 500; transition: 0.15s;
+  }
+  button:hover { border-color: var(--blue); }
+  button.primary { background: var(--accent); color: #052e16; border-color: var(--accent); font-weight: 700; }
+  button.primary:hover { filter: brightness(1.08); }
+  button.danger { background: rgba(239,68,68,0.16); border-color: var(--red); color: #fca5a5; }
+  button.sm { padding: 5px 10px; font-size: 0.78rem; }
+  button:disabled { opacity: 0.55; cursor: not-allowed; }
+  input, select, textarea {
+    background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px; font-size: 0.88rem; width: 100%;
+    font-family: inherit;
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--blue); }
+  textarea { resize: vertical; min-height: 60px; }
+
+  /* Login View */
+  #login-view {
+    max-width: 440px; margin: 60px auto; background: var(--surface);
+    border: 1px solid var(--border); border-radius: var(--radius); padding: 24px;
+  }
+  #login-view h2 { font-size: 1.25rem; margin-bottom: 6px; }
+  #login-view p { color: var(--muted); font-size: 0.86rem; margin-bottom: 18px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 5px; }
+  .error-box {
+    background: rgba(239,68,68,0.14); border: 1px solid var(--red); color: #fecaca;
+    padding: 9px 12px; border-radius: 8px; font-size: 0.84rem; margin-bottom: 12px; display: none;
+  }
+
+  /* Tabs */
+  nav.tabs {
+    display: flex; gap: 6px; overflow-x: auto; padding: 12px 0;
+    scrollbar-width: none;
+  }
+  nav.tabs::-webkit-scrollbar { display: none; }
+  nav.tabs button {
+    white-space: nowrap; border-radius: 999px; background: var(--surface);
+    padding: 8px 15px; font-size: 0.86rem;
+  }
+  nav.tabs button.active {
+    background: var(--accent-dim); border-color: var(--accent); color: #86efac;
+  }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 999px;
+    font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em;
+  }
+  .b-Pending { background: rgba(245,158,11,0.18); color: #fcd34d; }
+  .b-Paid { background: rgba(34,197,94,0.18); color: #86efac; }
+  .b-Failed { background: rgba(239,68,68,0.18); color: #fca5a5; }
+  .b-Handoff { background: rgba(168,85,247,0.22); color: #d8b4fe; }
+  .b-Shipped { background: rgba(56,189,248,0.18); color: #7dd3fc; }
+  .b-Delivered { background: rgba(16,185,129,0.22); color: #6ee7b7; }
+  .b-Cancelled { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+  .count-pill {
+    background: var(--red); color: #fff; font-size: 0.7rem; padding: 1px 6px;
+    border-radius: 999px; margin-left: 5px; font-weight: 700;
+  }
+
+  /* Dashboard KPI cards */
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;
+    margin-bottom: 18px;
+  }
+  .kpi {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 15px;
+  }
+  .kpi .label { color: var(--muted); font-size: 0.78rem; margin-bottom: 6px; }
+  .kpi .val { font-size: 1.55rem; font-weight: 800; }
+  .kpi .sub { color: var(--muted); font-size: 0.76rem; margin-top: 3px; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px; margin-bottom: 12px;
+  }
+  .toolbar {
+    display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px;
+  }
+  .toolbar input { flex: 1 1 200px; }
+  .pill-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .pill-row button.active { border-color: var(--blue); color: #7dd3fc; background: rgba(56,189,248,0.12); }
+
+  /* Bar chart */
+  .bar-row { display: grid; grid-template-columns: 95px 1fr 42px; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 0.82rem; }
+  .bar-track { background: var(--bg); height: 10px; border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+
+  /* Order / Customer Cards */
+  .item-head {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+    flex-wrap: wrap; margin-bottom: 8px;
+  }
+  .item-title { font-weight: 700; font-size: 0.96rem; }
+  .meta { color: var(--muted); font-size: 0.81rem; display: flex; gap: 10px; flex-wrap: wrap; margin-top: 2px; }
+  .grid-edit {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px;
+    margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border);
+  }
+  .note-pre {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px; font-size: 0.78rem; color: #cbd5e1; white-space: pre-wrap; margin: 8px 0;
+    max-height: 120px; overflow-y: auto;
+  }
+  .history-list { margin-top: 8px; font-size: 0.8rem; color: #cbd5e1; }
+  .history-item { padding: 6px 0; border-top: 1px solid rgba(51,65,85,0.6); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .empty { text-align: center; color: var(--muted); padding: 30px 10px; font-size: 0.9rem; }
+  .hidden { display: none !important; }
+
+  /* Toast */
+  #toast {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    background: #0f172a; border: 1px solid var(--accent); color: #bbf7d0;
+    padding: 9px 16px; border-radius: 999px; font-size: 0.85rem; font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45); z-index: 999; opacity: 0;
+    pointer-events: none; transition: opacity 0.2s;
+  }
+  #toast.show { opacity: 1; }
+  #toast.err { border-color: var(--red); color: #fecaca; }
+
+  @media (max-width: 600px) {
+    .kpi .val { font-size: 1.3rem; }
+    .container { padding: 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- LOGIN BOX -->
+  <div id="login-view">
+    <h2>D2C WhatsApp CRM</h2>
+    <p>Apne n8n webhook base URL aur header token se login karein. Koi secret file mein hardcode nahi hai.</p>
+    <div id="login-error" class="error-box"></div>
+    <div class="field">
+      <label for="cfg-url">n8n Webhook Base URL (without trailing slash)</label>
+      <input id="cfg-url" type="url" placeholder="https://your-n8n-domain/webhook" />
+    </div>
+    <div class="field">
+      <label for="cfg-token">CRM API Token (<span id="hdr-label">x-crm-token</span>)</label>
+      <input id="cfg-token" type="password" placeholder="Enter your CRM token" />
+    </div>
+    <button id="login-btn" class="primary" style="width:100%;">Connect CRM</button>
+    <button id="demo-btn" style="width:100%;margin-top:8px;">Try Demo Mode (Sample Data)</button>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="app-view" class="hidden">
+    <header>
+      <h1><span class="dot"></span> D2C WhatsApp CRM <span id="demo-badge" class="badge b-Pending hidden">DEMO</span></h1>
+      <div class="header-actions">
+        <span id="last-sync" style="color:var(--muted);font-size:0.76rem;"></span>
+        <button id="refresh-btn" class="sm">Refresh</button>
+        <button id="logout-btn" class="sm danger">Logout</button>
+      </div>
+    </header>
+
+    <div id="app-error" class="error-box" style="margin-top:10px;"></div>
+
+    <nav class="tabs">
+      <button data-tab="dashboard" class="active">Dashboard</button>
+      <button data-tab="orders">Orders</button>
+      <button data-tab="customers">Customers</button>
+      <button data-tab="handoff">Handoff Queue <span id="handoff-count" class="count-pill hidden">0</span></button>
+    </nav>
+
+    <!-- DASHBOARD -->
+    <section id="tab-dashboard">
+      <div class="kpi-grid">
+        <div class="kpi"><div class="label">Aaj ke Orders</div><div class="val" id="kpi-today-orders">0</div><div class="sub" id="kpi-today-date"></div></div>
+        <div class="kpi"><div class="label">Aaj ki Sale (Paid+)</div><div class="val" id="kpi-today-sale">Rs. 0.00</div><div class="sub" id="kpi-paid-count">0 orders</div></div>
+        <div class="kpi"><div class="label">Pending / Failed</div><div class="val" id="kpi-pending-count">0</div><div class="sub" id="kpi-pending-value">Rs. 0.00</div></div>
+        <div class="kpi"><div class="label">Handoff Queue</div><div class="val" id="kpi-handoff">0</div><div class="sub">Bot paused chats</div></div>
+      </div>
+      <div class="card">
+        <div class="item-title" style="margin-bottom:10px;">Orders by Status</div>
+        <div id="status-bars"></div>
+      </div>
+    </section>
+
+    <!-- ORDERS -->
+    <section id="tab-orders" class="hidden">
+      <div class="toolbar">
+        <input id="order-search" type="search" placeholder="Search order ID, name, phone, tracking ID..." />
+      </div>
+      <div id="order-filters" class="pill-row"></div>
+      <div id="orders-list"></div>
+    </section>
+
+    <!-- CUSTOMERS -->
+    <section id="tab-customers" class="hidden">
+      <div class="toolbar">
+        <input id="cust-search" type="search" placeholder="Search customer name, phone, or tag..." />
+      </div>
+      <div id="customers-list"></div>
+    </section>
+
+    <!-- HANDOFF QUEUE -->
+    <section id="tab-handoff" class="hidden">
+      <div id="handoff-list"></div>
+    </section>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// =====================================================
+// CONFIG SECTION (DO NOT HARDCODE TOKENS OR LIVE URLS)
+// =====================================================
+const CONFIG = {
+  BASE_URL: 'https://wasim725.app.n8n.cloud/webhook', // your n8n webhook base URL (no trailing slash)
+  AUTH_HEADER_NAME: 'x-crm-token',
+  ALLOWED_STATUSES: ['Pending', 'Paid', 'Failed', 'Handoff', 'Shipped', 'Delivered', 'Cancelled'],
+  SALE_STATUSES: ['Paid', 'Shipped', 'Delivered'],
+};
+
+const state = {
+  demo: false,
+  baseUrl: '',
+  token: '',
+  orders: [],
+  customers: [],
+  activeStatus: 'All',
+  orderQuery: '',
+  custQuery: '',
+};
+
+function makeDemoData() {
+  const today = todayIST();
+  return {
+    orders: [
+      { order_id: 'ORD-DEMO-101', created_at: today + ' 10:15:00', phone: '9876543210', name: 'Aarav Patel', address: '12 MG Road, Ahmedabad', pincode: '380001', items: JSON.stringify([{ product_id: 'G500', product_name: 'Sample Pack 500g', qty: 2 }]), subtotal: '998.00', discount: '0.00', delivery: '49.00', total: '1047.00', status: 'Paid', courier: '', tracking_id: '', tracking_link: '' },
+      { order_id: 'ORD-DEMO-102', created_at: today + ' 11:40:00', phone: '9123456789', name: 'Priya Sharma', address: '45 Ring Road, Surat', pincode: '395002', items: JSON.stringify([{ product_id: 'G1000', product_name: 'Sample Pack 1kg', qty: 1 }]), subtotal: '899.00', discount: '0.00', delivery: '49.00', total: '948.00', status: 'Pending', courier: '', tracking_id: '', tracking_link: '' },
+      { order_id: 'ORD-DEMO-103', created_at: today + ' 09:05:00', phone: '9988776655', name: 'Rohan Mehta', address: '8 SG Highway, Rajkot', pincode: '360001', items: JSON.stringify([{ product_id: 'G500', product_name: 'Sample Pack 500g', qty: 1 }]), subtotal: '499.00', discount: '0.00', delivery: '49.00', total: '548.00', status: 'Shipped', courier: 'Delhivery', tracking_id: 'DLV12345678', tracking_link: 'https://www.delhivery.com/track/package/DLV12345678' },
+      { order_id: 'ORD-DEMO-104', created_at: today + ' 08:30:00', phone: '9001122334', name: 'Neha Verma', address: '21 Civil Lines, Jaipur', pincode: '302006', items: JSON.stringify([{ product_id: 'G500', product_name: 'Sample Pack 500g', qty: 3 }]), subtotal: '1497.00', discount: '149.70', delivery: '49.00', total: '1396.30', status: 'Failed', courier: '', tracking_id: '', tracking_link: '' },
+      { order_id: 'ORD-DEMO-105', created_at: today + ' 07:50:00', phone: '9811223344', name: 'Karan Joshi', address: '7 FC Road, Pune', pincode: '411004', items: JSON.stringify([{ product_id: 'G1000', product_name: 'Sample Pack 1kg', qty: 1 }]), subtotal: '899.00', discount: '0.00', delivery: '49.00', total: '948.00', status: 'Delivered', courier: 'Bluedart', tracking_id: 'BD99887766', tracking_link: '' },
+    ],
+    customers: [
+      { phone: '9876543210', name: 'Aarav Patel', first_seen: today + ' 10:10:00', last_order_date: today + ' 10:15:00', total_orders: 1, total_spent: '1047.00', bot_paused: 'FALSE', tags: 'repeat-lead', notes: '[Demo] Prefers morning delivery' },
+      { phone: '9123456789', name: 'Priya Sharma', first_seen: today + ' 11:35:00', last_order_date: '', total_orders: 0, total_spent: '0.00', bot_paused: 'TRUE', tags: 'handoff, refund-query', notes: '[Demo HANDOFF] Asked to cancel & confirm refund policy' },
+      { phone: '9988776655', name: 'Rohan Mehta', first_seen: today + ' 09:00:00', last_order_date: today + ' 09:05:00', total_orders: 2, total_spent: '1595.00', bot_paused: 'FALSE', tags: 'vip', notes: '' },
+      { phone: '9001122334', name: 'Neha Verma', first_seen: today + ' 08:20:00', last_order_date: '', total_orders: 0, total_spent: '0.00', bot_paused: 'TRUE', tags: 'handoff', notes: '[Demo HANDOFF] Payment failed twice, wants callback' },
+    ],
+  };
+}
+
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[c]));
+const money = (v) => 'Rs. ' + (Number(v) || 0).toFixed(2);
+const isPaused = (v) => ['true', 'yes', '1', 'paused'].includes(String(v ?? '').trim().toLowerCase());
+const todayIST = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+
+function toast(msg, isErr = false) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.className = isErr ? 'show err' : 'show';
+  clearTimeout(window.__t);
+  window.__t = setTimeout(() => { el.className = ''; }, 2800);
+}
+
+function showError(targetId, msg) {
+  const el = $(targetId);
+  if (!msg) { el.style.display = 'none'; el.textContent = ''; return; }
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+async function api(method, path, body) {
+  if (state.demo) {
+    if (method === 'GET' && path === '/crm/orders') return { ok: true, orders: state.orders };
+    if (method === 'GET' && path === '/crm/customers') return { ok: true, customers: state.customers };
+    if (method === 'POST' && path === '/crm/order-status') {
+      const o = state.orders.find((x) => x.order_id === body.order_id);
+      if (!o) throw new Error('Order not found');
+      if (body.status) o.status = body.status;
+      if (body.courier !== undefined) o.courier = body.courier;
+      if (body.tracking_id !== undefined) o.tracking_id = body.tracking_id;
+      if (body.tracking_link !== undefined) o.tracking_link = body.tracking_link;
+      return { ok: true, order_id: o.order_id };
+    }
+    if (method === 'POST' && path === '/crm/customer-note') {
+      const c = state.customers.find((x) => x.phone === body.phone);
+      if (!c) throw new Error('Customer not found');
+      if (body.tags !== undefined) c.tags = body.tags;
+      if (body.note) c.notes = c.notes ? c.notes + '\n[Demo] ' + body.note : '[Demo] ' + body.note;
+      return { ok: true, phone: c.phone };
+    }
+    if (method === 'POST' && path === '/crm/bot-toggle') {
+      const c = state.customers.find((x) => x.phone === body.phone);
+      if (!c) throw new Error('Customer not found');
+      c.bot_paused = body.bot_paused ? 'TRUE' : 'FALSE';
+      return { ok: true, phone: c.phone, bot_paused: body.bot_paused };
+    }
+    return { ok: true };
+  }
+  const url = state.baseUrl.replace(/\/+$/, '') + path;
+  const opts = {
+    method,
+    headers: {
+      [CONFIG.AUTH_HEADER_NAME]: state.token,
+      'Accept': 'application/json',
+    },
+  };
+  if (body !== undefined) {
+    opts.headers['Content-Type'] = 'application/json';
+    opts.body = JSON.stringify(body);
+  }
+  const res = await fetch(url, opts);
+  const text = await res.text();
+  let data = {};
+  try { data = text ? JSON.parse(text) : {}; } catch { data = { raw: text }; }
+  if (!res.ok) {
+    throw new Error(data.message || data.error || ('HTTP ' + res.status));
+  }
+  return data;
+}
+
+async function loadAll() {
+  showError('app-error', '');
+  if (state.demo) {
+    $('last-sync').textContent = 'Demo data (in-memory)';
+    renderAll();
+    return;
+  }
+  $('refresh-btn').disabled = true;
+  try {
+    const [oRes, cRes] = await Promise.all([
+      api('GET', '/crm/orders'),
+      api('GET', '/crm/customers'),
+    ]);
+    state.orders = Array.isArray(oRes.orders) ? oRes.orders.slice().reverse() : [];
+    state.customers = Array.isArray(cRes.customers) ? cRes.customers : [];
+    $('last-sync').textContent = 'Synced ' + new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+    renderAll();
+  } catch (err) {
+    showError('app-error', 'Data load failed: ' + err.message);
+    toast(err.message, true);
+  } finally {
+    $('refresh-btn').disabled = false;
+  }
+}
+
+function getHandoffCustomers() {
+  return state.customers.filter((c) => isPaused(c.bot_paused) || String(c.tags || '').toLowerCase().includes('handoff'));
+}
+
+function renderAll() {
+  renderDashboard();
+  renderOrderFilters();
+  renderOrders();
+  renderCustomers();
+  renderHandoff();
+}
+
+function renderDashboard() {
+  const today = todayIST();
+  const todayOrders = state.orders.filter((o) => String(o.created_at || '').startsWith(today));
+  const todayPaid = todayOrders.filter((o) => CONFIG.SALE_STATUSES.includes(String(o.status || '').trim()));
+  const todaySale = todayPaid.reduce((s, o) => s + (Number(o.total) || 0), 0);
+
+  const pending = state.orders.filter((o) => ['Pending', 'Failed'].includes(String(o.status || '').trim()));
+  const pendingVal = pending.reduce((s, o) => s + (Number(o.total) || 0), 0);
+  const handoff = getHandoffCustomers();
+
+  $('kpi-today-orders').textContent = todayOrders.length;
+  $('kpi-today-date').textContent = today + ' (IST)';
+  $('kpi-today-sale').textContent = money(todaySale);
+  $('kpi-paid-count').textContent = todayPaid.length + ' paid orders';
+  $('kpi-pending-count').textContent = pending.length;
+  $('kpi-pending-value').textContent = money(pendingVal);
+  $('kpi-handoff').textContent = handoff.length;
+
+  const badge = $('handoff-count');
+  badge.textContent = handoff.length;
+  badge.classList.toggle('hidden', handoff.length === 0);
+
+  const counts = {};
+  CONFIG.ALLOWED_STATUSES.forEach((s) => counts[s] = 0);
+  state.orders.forEach((o) => {
+    const s = String(o.status || '').trim();
+    counts[s] = (counts[s] || 0) + 1;
+  });
+  const max = Math.max(1, ...Object.values(counts));
+  $('status-bars').innerHTML = CONFIG.ALLOWED_STATUSES.map((s) => {
+    const pct = Math.round(((counts[s] || 0) / max) * 100);
+    return '<div class="bar-row">'
+      + '<span><span class="badge b-' + esc(s) + '">' + esc(s) + '</span></span>'
+      + '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%"></div></div>'
+      + '<strong style="text-align:right">' + (counts[s] || 0) + '</strong>'
+      + '</div>';
+  }).join('');
+}
+
+function renderOrderFilters() {
+  const pills = ['All', ...CONFIG.ALLOWED_STATUSES];
+  $('order-filters').innerHTML = pills.map((p) =>
+    '<button class="sm ' + (state.activeStatus === p ? 'active' : '') + '" data-status="' + esc(p) + '">' + esc(p) + '</button>'
+  ).join('');
+}
+
+function parseItemsSummary(raw) {
+  if (!raw) return '';
+  try {
+    const arr = Array.isArray(raw) ? raw : JSON.parse(raw);
+    if (Array.isArray(arr)) {
+      return arr.map((x) => (x.product_name || x.product_id) + ' × ' + x.qty).join(', ');
+    }
+  } catch {}
+  return String(raw);
+}
+
+function renderOrders() {
+  const q = state.orderQuery.toLowerCase().trim();
+  const filtered = state.orders.filter((o) => {
+    if (state.activeStatus !== 'All' && String(o.status || '').trim() !== state.activeStatus) return false;
+    if (!q) return true;
+    const hay = [o.order_id, o.name, o.phone, o.tracking_id, o.courier, o.pincode].join(' ').toLowerCase();
+    return hay.includes(q);
+  });
+  if (!filtered.length) {
+    $('orders-list').innerHTML = '<div class="empty">No matching orders found.</div>';
+    return;
+  }
+  $('orders-list').innerHTML = filtered.map((o) => {
+    const id = esc(o.order_id);
+    const opts = CONFIG.ALLOWED_STATUSES.map((s) =>
+      '<option value="' + esc(s) + '"' + (String(o.status) === s ? ' selected' : '') + '>' + esc(s) + '</option>'
+    ).join('');
+    return '<div class="card">'
+      + '<div class="item-head">'
+      + '<div><div class="item-title">' + id + ' — ' + esc(o.name) + '</div>'
+      + '<div class="meta"><span>📞 ' + esc(o.phone) + '</span><span>📅 ' + esc(o.created_at) + '</span><span>📍 ' + esc(o.pincode) + '</span></div>'
+      + '<div class="meta"><span>' + esc(parseItemsSummary(o.items)) + '</span></div></div>'
+      + '<div style="text-align:right"><span class="badge b-' + esc(o.status) + '">' + esc(o.status) + '</span>'
+      + '<div style="font-weight:800;margin-top:4px;">' + money(o.total) + '</div></div>'
+      + '</div>'
+      + '<div class="grid-edit">'
+      + '<select data-f="status" data-id="' + id + '">' + opts + '</select>'
+      + '<input data-f="courier" data-id="' + id + '" placeholder="Courier" value="' + esc(o.courier || '') + '" />'
+      + '<input data-f="tracking_id" data-id="' + id + '" placeholder="Tracking ID" value="' + esc(o.tracking_id || '') + '" />'
+      + '<input data-f="tracking_link" data-id="' + id + '" placeholder="Tracking Link" value="' + esc(o.tracking_link || '') + '" />'
+      + '<button class="primary sm save-order-btn" data-id="' + id + '">Update Order</button>'
+      + '</div>'
+      + '</div>';
+  }).join('');
+}
+
+function renderCustomerCard(c, showResumeOnly = false) {
+  const phone = esc(c.phone);
+  const paused = isPaused(c.bot_paused);
+  const orders = state.orders.filter((o) => String(o.phone || '').replace(/\D/g, '').slice(-10) === String(c.phone || '').replace(/\D/g, '').slice(-10));
+  const historyHtml = orders.slice(0, 5).map((o) =>
+    '<div class="history-item"><span><strong>' + esc(o.order_id) + '</strong> — ' + esc(o.created_at) + '</span><span><span class="badge b-' + esc(o.status) + '">' + esc(o.status) + '</span> ' + money(o.total) + '</span></div>'
+  ).join('') || '<div class="history-item" style="color:var(--muted)">No orders yet.</div>';
+
+  return '<div class="card">'
+    + '<div class="item-head">'
+    + '<div><div class="item-title">' + esc(c.name || 'Customer') + ' (' + phone + ')</div>'
+    + '<div class="meta"><span>Orders: ' + esc(c.total_orders || 0) + '</span><span>Spent: ' + money(c.total_spent) + '</span>'
+    + (c.tags ? '<span>Tags: <strong>' + esc(c.tags) + '</strong></span>' : '')
+    + '</div></div>'
+    + '<button class="sm ' + (paused ? 'primary' : 'danger') + ' toggle-bot-btn" data-phone="' + phone + '" data-next="' + (paused ? 'false' : 'true') + '">'
+    + (paused ? 'Resume Bot' : 'Pause Bot') + '</button>'
+    + '</div>'
+    + (c.notes ? '<div class="note-pre">' + esc(c.notes) + '</div>' : '')
+    + '<div class="grid-edit">'
+    + '<input data-cf="tags" data-phone="' + phone + '" placeholder="Tags (comma separated)" value="' + esc(c.tags || '') + '" />'
+    + '<input data-cf="note" data-phone="' + phone + '" placeholder="Add new note..." />'
+    + '<button class="sm save-note-btn" data-phone="' + phone + '">Save Note / Tags</button>'
+    + '</div>'
+    + (showResumeOnly ? '' : '<details style="margin-top:8px;"><summary style="cursor:pointer;font-size:0.8rem;color:var(--blue);">Order History (' + orders.length + ')</summary><div class="history-list">' + historyHtml + '</div></details>')
+    + '</div>';
+}
+
+function renderCustomers() {
+  const q = state.custQuery.toLowerCase().trim();
+  const filtered = state.customers.filter((c) => {
+    if (!q) return true;
+    return [c.name, c.phone, c.tags, c.notes].join(' ').toLowerCase().includes(q);
+  });
+  $('customers-list').innerHTML = filtered.length
+    ? filtered.map((c) => renderCustomerCard(c, false)).join('')
+    : '<div class="empty">No matching customers found.</div>';
+}
+
+function renderHandoff() {
+  const list = getHandoffCustomers();
+  $('handoff-list').innerHTML = list.length
+    ? list.map((c) => renderCustomerCard(c, true)).join('')
+    : '<div class="empty">Handoff queue empty hai. Sab chats bot handle kar raha hai.</div>';
+}
+
+// Event Delegation
+document.addEventListener('click', async (e) => {
+  const tabBtn = e.target.closest('nav.tabs button');
+  if (tabBtn) {
+    document.querySelectorAll('nav.tabs button').forEach((b) => b.classList.remove('active'));
+    tabBtn.classList.add('active');
+    const name = tabBtn.dataset.tab;
+    ['dashboard', 'orders', 'customers', 'handoff'].forEach((t) => $('tab-' + t).classList.toggle('hidden', t !== name));
+    return;
+  }
+
+  const filterBtn = e.target.closest('#order-filters button');
+  if (filterBtn) {
+    state.activeStatus = filterBtn.dataset.status;
+    renderOrderFilters();
+    renderOrders();
+    return;
+  }
+
+  const saveOrderBtn = e.target.closest('.save-order-btn');
+  if (saveOrderBtn) {
+    const id = saveOrderBtn.dataset.id;
+    const getVal = (f) => {
+      const el = document.querySelector('[data-id="' + CSS.escape(id) + '"][data-f="' + f + '"]');
+      return el ? el.value.trim() : '';
+    };
+    saveOrderBtn.disabled = true;
+    try {
+      await api('POST', '/crm/order-status', {
+        order_id: id,
+        status: getVal('status'),
+        courier: getVal('courier'),
+        tracking_id: getVal('tracking_id'),
+        tracking_link: getVal('tracking_link'),
+      });
+      toast('Order ' + id + ' updated');
+      await loadAll();
+    } catch (err) {
+      toast('Update failed: ' + err.message, true);
+    } finally {
+      saveOrderBtn.disabled = false;
+    }
+    return;
+  }
+
+  const saveNoteBtn = e.target.closest('.save-note-btn');
+  if (saveNoteBtn) {
+    const phone = saveNoteBtn.dataset.phone;
+    const tagsEl = saveNoteBtn.parentElement.querySelector('[data-cf="tags"]');
+    const noteEl = saveNoteBtn.parentElement.querySelector('[data-cf="note"]');
+    const body = { phone, tags: tagsEl ? tagsEl.value.trim() : undefined };
+    if (noteEl && noteEl.value.trim()) body.note = noteEl.value.trim();
+    saveNoteBtn.disabled = true;
+    try {
+      await api('POST', '/crm/customer-note', body);
+      toast('Saved for ' + phone);
+      await loadAll();
+    } catch (err) {
+      toast('Save failed: ' + err.message, true);
+    } finally {
+      saveNoteBtn.disabled = false;
+    }
+    return;
+  }
+
+  const toggleBtn = e.target.closest('.toggle-bot-btn');
+  if (toggleBtn) {
+    const phone = toggleBtn.dataset.phone;
+    const nextPaused = toggleBtn.dataset.next === 'true';
+    toggleBtn.disabled = true;
+    try {
+      await api('POST', '/crm/bot-toggle', { phone, bot_paused: nextPaused });
+      toast(nextPaused ? 'Bot paused for ' + phone : 'Bot resumed for ' + phone);
+      await loadAll();
+    } catch (err) {
+      toast('Toggle failed: ' + err.message, true);
+    } finally {
+      toggleBtn.disabled = false;
+    }
+  }
+});
+
+$('order-search').addEventListener('input', (e) => { state.orderQuery = e.target.value; renderOrders(); });
+$('cust-search').addEventListener('input', (e) => { state.custQuery = e.target.value; renderCustomers(); });
+$('refresh-btn').addEventListener('click', loadAll);
+
+$('login-btn').addEventListener('click', async () => {
+  const url = $('cfg-url').value.trim().replace(/\/+$/, '');
+  const token = $('cfg-token').value.trim();
+  if (!url || !token) {
+    showError('login-error', 'Base URL aur CRM token dono daalein.');
+    return;
+  }
+  state.baseUrl = url;
+  state.token = token;
+  showError('login-error', '');
+  $('login-btn').disabled = true;
+  try {
+    await api('GET', '/crm/orders');
+    sessionStorage.setItem('crm_base_url', url);
+    sessionStorage.setItem('crm_token', token);
+    $('login-view').classList.add('hidden');
+    $('app-view').classList.remove('hidden');
+    await loadAll();
+  } catch (err) {
+    showError('login-error', 'Login/API check failed: ' + err.message);
+  } finally {
+    $('login-btn').disabled = false;
+  }
+});
+
+$('demo-btn').addEventListener('click', () => {
+  const demo = makeDemoData();
+  state.demo = true;
+  state.orders = demo.orders;
+  state.customers = demo.customers;
+  $('demo-badge').classList.remove('hidden');
+  $('login-view').classList.add('hidden');
+  $('app-view').classList.remove('hidden');
+  showError('app-error', '');
+  loadAll();
+  toast('Demo mode loaded — changes are local only');
+});
+
+$('logout-btn').addEventListener('click', () => {
+  state.demo = false;
+  $('demo-badge').classList.add('hidden');
+  sessionStorage.removeItem('crm_token');
+  state.token = '';
+  $('cfg-token').value = '';
+  $('app-view').classList.add('hidden');
+  $('login-view').classList.remove('hidden');
+});
+
+// Init from CONFIG or current browser session
+$('hdr-label').textContent = CONFIG.AUTH_HEADER_NAME;
+$('cfg-url').value = sessionStorage.getItem('crm_base_url') || CONFIG.BASE_URL || '';
+const savedToken = sessionStorage.getItem('crm_token');
+if ($('cfg-url').value && savedToken) {
+  state.baseUrl = $('cfg-url').value;
+  state.token = savedToken;
+  $('login-view').classList.add('hidden');
+  $('app-view').classList.remove('hidden');
+  loadAll();
+}
+</script>
+</body>
+</html>
