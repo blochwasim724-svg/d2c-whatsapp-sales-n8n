@@ -1,0 +1,634 @@
+﻿{
+    "name":  "Handoff to Human",
+    "id":  "F4VaFkDQ7y2ewegF",
+    "active":  false,
+    "description":  "Sub-workflow tool that escalates a chat to a human. Sets Customers.bot_paused=TRUE, appends tag/note while preserving history, and alerts owner on WhatsApp and Gmail using Config sheet contacts. Input: {phone, customer_name, reason, summary}.",
+    "settings":  {
+                     "timezone":  "Asia/Kolkata",
+                     "saveDataErrorExecution":  "all",
+                     "saveDataSuccessExecution":  "all",
+                     "executionOrder":  "v1"
+                 },
+    "tags":  [
+                 {
+                     "name":  "d2c-whatsapp"
+                 },
+                 {
+                     "name":  "subworkflow"
+                 },
+                 {
+                     "name":  "tool"
+                 }
+             ],
+    "nodes":  [
+                  {
+                      "id":  "f67c598f-f65f-4bdc-bf46-bc280a94b4f8",
+                      "name":  "When Called by Workflow",
+                      "type":  "n8n-nodes-base.executeWorkflowTrigger",
+                      "typeVersion":  1.3,
+                      "position":  [
+                                       0,
+                                       80
+                                   ],
+                      "parameters":  {
+                                         "inputSource":  "workflowInputs",
+                                         "workflowInputs":  {
+                                                                "values":  [
+                                                                               {
+                                                                                   "name":  "phone",
+                                                                                   "type":  "string"
+                                                                               },
+                                                                               {
+                                                                                   "name":  "customer_name",
+                                                                                   "type":  "string"
+                                                                               },
+                                                                               {
+                                                                                   "name":  "reason",
+                                                                                   "type":  "string"
+                                                                               },
+                                                                               {
+                                                                                   "name":  "summary",
+                                                                                   "type":  "string"
+                                                                               }
+                                                                           ]
+                                                            }
+                                     }
+                  },
+                  {
+                      "id":  "0a674477-622f-44d8-bb38-5bef011b3b94",
+                      "name":  "Read Config",
+                      "type":  "n8n-nodes-base.googleSheets",
+                      "typeVersion":  4.7,
+                      "position":  [
+                                       224,
+                                       80
+                                   ],
+                      "parameters":  {
+                                         "resource":  "sheet",
+                                         "operation":  "read",
+                                         "documentId":  {
+                                                            "__rl":  true,
+                                                            "mode":  "list",
+                                                            "value":  "",
+                                                            "cachedResultName":  "D2C WhatsApp Sales DB"
+                                                        },
+                                         "sheetName":  {
+                                                           "__rl":  true,
+                                                           "mode":  "name",
+                                                           "value":  "Config"
+                                                       }
+                                     },
+                      "executeOnce":  true,
+                      "retryOnFail":  true,
+                      "maxTries":  2,
+                      "waitBetweenTries":  3000,
+                      "alwaysOutputData":  true
+                  },
+                  {
+                      "id":  "caca3507-20bd-4b72-97af-f57b56e0acfe",
+                      "name":  "Read Customers",
+                      "type":  "n8n-nodes-base.googleSheets",
+                      "typeVersion":  4.7,
+                      "position":  [
+                                       448,
+                                       80
+                                   ],
+                      "parameters":  {
+                                         "resource":  "sheet",
+                                         "operation":  "read",
+                                         "documentId":  {
+                                                            "__rl":  true,
+                                                            "mode":  "list",
+                                                            "value":  "",
+                                                            "cachedResultName":  "D2C WhatsApp Sales DB"
+                                                        },
+                                         "sheetName":  {
+                                                           "__rl":  true,
+                                                           "mode":  "name",
+                                                           "value":  "Customers"
+                                                       }
+                                     },
+                      "executeOnce":  true,
+                      "retryOnFail":  true,
+                      "maxTries":  2,
+                      "waitBetweenTries":  3000,
+                      "alwaysOutputData":  true
+                  },
+                  {
+                      "id":  "bb125ee0-ee89-4c90-9e82-4cde2c30c178",
+                      "name":  "Prepare Handoff",
+                      "type":  "n8n-nodes-base.set",
+                      "typeVersion":  3.5,
+                      "position":  [
+                                       672,
+                                       80
+                                   ],
+                      "parameters":  {
+                                         "mode":  "manual",
+                                         "includeOtherFields":  false,
+                                         "assignments":  {
+                                                             "assignments":  [
+                                                                                 {
+                                                                                     "id":  "phone",
+                                                                                     "name":  "phone",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ (() =\u003e { const d = String($(\u0027When Called by Workflow\u0027).first().json.phone ?? \u0027\u0027).replace(/[^0-9]/g, \u0027\u0027); return d.length === 12 \u0026\u0026 d.startsWith(\u002791\u0027) ? d.slice(2) : d; })() }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "name",
+                                                                                     "name":  "name",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ (() =\u003e { const d = String($(\u0027When Called by Workflow\u0027).first().json.phone ?? \u0027\u0027).replace(/[^0-9]/g, \u0027\u0027); const p = d.length === 12 \u0026\u0026 d.startsWith(\u002791\u0027) ? d.slice(2) : d; const c = $(\u0027Read Customers\u0027).all().find(i =\u003e String(i.json.phone ?? \u0027\u0027).replace(/[^0-9]/g, \u0027\u0027).slice(-10) === p.slice(-10))?.json; return String($(\u0027When Called by Workflow\u0027).first().json.customer_name || c?.name || \u0027Customer\u0027).trim(); })() }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "first_seen",
+                                                                                     "name":  "first_seen",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ (() =\u003e { const d = String($(\u0027When Called by Workflow\u0027).first().json.phone ?? \u0027\u0027).replace(/[^0-9]/g, \u0027\u0027); const p = d.length === 12 \u0026\u0026 d.startsWith(\u002791\u0027) ? d.slice(2) : d; const c = $(\u0027Read Customers\u0027).all().find(i =\u003e String(i.json.phone ?? \u0027\u0027).replace(/[^0-9]/g, \u0027\u0027).slice(-10) === p.slice(-10))?.json; return String(c?.first_seen || $now.setZone(\u0027Asia/Kolkata\u0027).toFormat(\u0027yyyy-MM-dd HH:mm:ss\u0027)); })() }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "last_order_date",
+                                                                                     "name":  "last_order_date",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ (() =\u003e { const d = String($(\u0027When Called by Workflow\u0027).first().json.phone ?? \u0027\u0027).replace(/[^0-9]/g, \u0027\u0027); const p = d.length === 12 \u0026\u0026 d.startsWith(\u002791\u0027) ? d.slice(2) : d; const c = $(\u0027Read Customers\u0027).all().find(i =\u003e String(i.json.phone ?? \u0027\u0027).replace(/[^0-9]/g, \u0027\u0027).slice(-10) === p.slice(-10))?.json; return String(c?.last_order_date ?? \u0027\u0027); })() }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "total_orders",
+                                                                                     "name":  "total_orders",
+                                                                                     "type":  "number",
+                                                                                     "value":  "={{ (() =\u003e { const d = String($(\u0027When Called by Workflow\u0027).first().json.phone ?? \u0027\u0027).replace(/[^0-9]/g, \u0027\u0027); const p = d.length === 12 \u0026\u0026 d.startsWith(\u002791\u0027) ? d.slice(2) : d; const c = $(\u0027Read Customers\u0027).all().find(i =\u003e String(i.json.phone ?? \u0027\u0027).replace(/[^0-9]/g, \u0027\u0027).slice(-10) === p.slice(-10))?.json; const n = Number(c?.total_orders ?? 0); return Number.isFinite(n) ? n : 0; })() }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "total_spent",
+                                                                                     "name":  "total_spent",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ (() =\u003e { const d = String($(\u0027When Called by Workflow\u0027).first().json.phone ?? \u0027\u0027).replace(/[^0-9]/g, \u0027\u0027); const p = d.length === 12 \u0026\u0026 d.startsWith(\u002791\u0027) ? d.slice(2) : d; const c = $(\u0027Read Customers\u0027).all().find(i =\u003e String(i.json.phone ?? \u0027\u0027).replace(/[^0-9]/g, \u0027\u0027).slice(-10) === p.slice(-10))?.json; const n = Number(c?.total_spent ?? 0); return Number.isFinite(n) ? n.toFixed(2) : \u00270.00\u0027; })() }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "bot_paused",
+                                                                                     "name":  "bot_paused",
+                                                                                     "type":  "string",
+                                                                                     "value":  "TRUE"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "tags",
+                                                                                     "name":  "tags",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ (() =\u003e { const d = String($(\u0027When Called by Workflow\u0027).first().json.phone ?? \u0027\u0027).replace(/[^0-9]/g, \u0027\u0027); const p = d.length === 12 \u0026\u0026 d.startsWith(\u002791\u0027) ? d.slice(2) : d; const c = $(\u0027Read Customers\u0027).all().find(i =\u003e String(i.json.phone ?? \u0027\u0027).replace(/[^0-9]/g, \u0027\u0027).slice(-10) === p.slice(-10))?.json; const existing = String(c?.tags ?? \u0027\u0027).split(\u0027,\u0027).map(t =\u003e t.trim()).filter(Boolean); if (!existing.includes(\u0027handoff\u0027)) existing.push(\u0027handoff\u0027); return existing.join(\u0027, \u0027); })() }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "notes",
+                                                                                     "name":  "notes",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ (() =\u003e { const d = String($(\u0027When Called by Workflow\u0027).first().json.phone ?? \u0027\u0027).replace(/[^0-9]/g, \u0027\u0027); const p = d.length === 12 \u0026\u0026 d.startsWith(\u002791\u0027) ? d.slice(2) : d; const c = $(\u0027Read Customers\u0027).all().find(i =\u003e String(i.json.phone ?? \u0027\u0027).replace(/[^0-9]/g, \u0027\u0027).slice(-10) === p.slice(-10))?.json; const prev = String(c?.notes ?? \u0027\u0027).trim(); const ts = $now.setZone(\u0027Asia/Kolkata\u0027).toFormat(\u0027dd LLL yyyy HH:mm\u0027); const line = \u0027[\u0027 + ts + \u0027 HANDOFF] \u0027 + ($(\u0027When Called by Workflow\u0027).first().json.reason || \u0027Escalated\u0027) + (($(\u0027When Called by Workflow\u0027).first().json.summary) ? \u0027 — \u0027 + $(\u0027When Called by Workflow\u0027).first().json.summary : \u0027\u0027); return prev ? prev + \u0027\\n\u0027 + line : line; })() }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "reason",
+                                                                                     "name":  "reason",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ String($(\u0027When Called by Workflow\u0027).first().json.reason ?? \u0027Customer requested human support\u0027).trim() }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "summary",
+                                                                                     "name":  "summary",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ String($(\u0027When Called by Workflow\u0027).first().json.summary ?? \u0027\u0027).trim() }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "brand_name",
+                                                                                     "name":  "brand_name",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ String($(\u0027Read Config\u0027).all().find(i =\u003e i.json.key === \u0027brand_name\u0027)?.json.value ?? \u0027D2C Brand\u0027).trim() }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "owner_whatsapp",
+                                                                                     "name":  "owner_whatsapp",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ String($(\u0027Read Config\u0027).all().find(i =\u003e i.json.key === \u0027owner_whatsapp\u0027)?.json.value ?? \u0027\u0027).replace(/[^0-9]/g, \u0027\u0027) }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "owner_email",
+                                                                                     "name":  "owner_email",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ String($(\u0027Read Config\u0027).all().find(i =\u003e i.json.key === \u0027owner_email\u0027)?.json.value ?? \u0027\u0027).trim() }}"
+                                                                                 }
+                                                                             ]
+                                                         }
+                                     },
+                      "executeOnce":  true
+                  },
+                  {
+                      "id":  "e44a1336-b992-47d8-9118-41df6a706576",
+                      "name":  "Pause Bot in Customers",
+                      "type":  "n8n-nodes-base.googleSheets",
+                      "typeVersion":  4.7,
+                      "position":  [
+                                       896,
+                                       80
+                                   ],
+                      "parameters":  {
+                                         "resource":  "sheet",
+                                         "operation":  "appendOrUpdate",
+                                         "documentId":  {
+                                                            "__rl":  true,
+                                                            "mode":  "list",
+                                                            "value":  "",
+                                                            "cachedResultName":  "D2C WhatsApp Sales DB"
+                                                        },
+                                         "sheetName":  {
+                                                           "__rl":  true,
+                                                           "mode":  "name",
+                                                           "value":  "Customers"
+                                                       },
+                                         "columns":  {
+                                                         "mappingMode":  "defineBelow",
+                                                         "matchingColumns":  [
+                                                                                 "phone"
+                                                                             ],
+                                                         "value":  {
+                                                                       "phone":  "={{ $(\u0027Prepare Handoff\u0027).item.json.phone }}",
+                                                                       "name":  "={{ $(\u0027Prepare Handoff\u0027).item.json.name }}",
+                                                                       "first_seen":  "={{ $(\u0027Prepare Handoff\u0027).item.json.first_seen }}",
+                                                                       "last_order_date":  "={{ $(\u0027Prepare Handoff\u0027).item.json.last_order_date }}",
+                                                                       "total_orders":  "={{ $(\u0027Prepare Handoff\u0027).item.json.total_orders }}",
+                                                                       "total_spent":  "={{ $(\u0027Prepare Handoff\u0027).item.json.total_spent }}",
+                                                                       "bot_paused":  "={{ $(\u0027Prepare Handoff\u0027).item.json.bot_paused }}",
+                                                                       "tags":  "={{ $(\u0027Prepare Handoff\u0027).item.json.tags }}",
+                                                                       "notes":  "={{ $(\u0027Prepare Handoff\u0027).item.json.notes }}"
+                                                                   },
+                                                         "schema":  [
+                                                                        {
+                                                                            "id":  "phone",
+                                                                            "displayName":  "phone",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  true,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  true
+                                                                        },
+                                                                        {
+                                                                            "id":  "name",
+                                                                            "displayName":  "name",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  true
+                                                                        },
+                                                                        {
+                                                                            "id":  "first_seen",
+                                                                            "displayName":  "first_seen",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "last_order_date",
+                                                                            "displayName":  "last_order_date",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "total_orders",
+                                                                            "displayName":  "total_orders",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "number",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "total_spent",
+                                                                            "displayName":  "total_spent",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "bot_paused",
+                                                                            "displayName":  "bot_paused",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "tags",
+                                                                            "displayName":  "tags",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "notes",
+                                                                            "displayName":  "notes",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        }
+                                                                    ]
+                                                     }
+                                     },
+                      "retryOnFail":  true,
+                      "maxTries":  2,
+                      "waitBetweenTries":  3000
+                  },
+                  {
+                      "id":  "ce8f7c34-0ff4-4fa8-b212-97e14f691e42",
+                      "name":  "Has Owner WhatsApp?",
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2.4,
+                      "position":  [
+                                       1120,
+                                       80
+                                   ],
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+                                                                            "caseSensitive":  true,
+                                                                            "leftValue":  "",
+                                                                            "typeValidation":  "strict"
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "leftValue":  "={{ $(\u0027Prepare Handoff\u0027).item.json.owner_whatsapp }}",
+                                                                                   "operator":  {
+                                                                                                    "type":  "string",
+                                                                                                    "operation":  "notEmpty",
+                                                                                                    "singleValue":  true
+                                                                                                }
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        }
+                                     }
+                  },
+                  {
+                      "id":  "d366a01a-8f94-4ee0-b526-4719d87061cd",
+                      "name":  "Alert Owner WhatsApp",
+                      "type":  "n8n-nodes-base.whatsApp",
+                      "typeVersion":  1.2,
+                      "position":  [
+                                       1344,
+                                       0
+                                   ],
+                      "parameters":  {
+                                         "resource":  "message",
+                                         "operation":  "send",
+                                         "phoneNumberId":  "\u003c__PLACEHOLDER_VALUE__WhatsApp Phone Number ID__\u003e",
+                                         "recipientPhoneNumber":  "={{ $(\u0027Prepare Handoff\u0027).item.json.owner_whatsapp }}",
+                                         "messageType":  "text",
+                                         "textBody":  "=🙋 *Human Handoff Needed* — {{ $(\u0027Prepare Handoff\u0027).item.json.brand_name }}\n\n*Customer:* {{ $(\u0027Prepare Handoff\u0027).item.json.name }} ({{ $(\u0027Prepare Handoff\u0027).item.json.phone }})\n*Reason:* {{ $(\u0027Prepare Handoff\u0027).item.json.reason }}\n{{ $(\u0027Prepare Handoff\u0027).item.json.summary ? \u0027*Summary:* \u0027 + $(\u0027Prepare Handoff\u0027).item.json.summary + \u0027\\n\u0027 : \u0027\u0027 }}*Bot Status:* PAUSED (resume from CRM once resolved)"
+                                     },
+                      "retryOnFail":  true,
+                      "maxTries":  2,
+                      "waitBetweenTries":  3000,
+                      "onError":  "continueRegularOutput",
+                      "webhookId":  "343d4cd7-edaa-45f5-9538-93f01edc9c5f"
+                  },
+                  {
+                      "id":  "3cbd21de-5b4d-4a39-ad66-3d7a18c43ec0",
+                      "name":  "Has Owner Email?",
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2.4,
+                      "position":  [
+                                       1568,
+                                       80
+                                   ],
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+                                                                            "caseSensitive":  true,
+                                                                            "leftValue":  "",
+                                                                            "typeValidation":  "strict"
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "leftValue":  "={{ $(\u0027Prepare Handoff\u0027).item.json.owner_email }}",
+                                                                                   "operator":  {
+                                                                                                    "type":  "string",
+                                                                                                    "operation":  "notEmpty",
+                                                                                                    "singleValue":  true
+                                                                                                }
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        }
+                                     }
+                  },
+                  {
+                      "id":  "0c21e9d9-d6fe-4805-ab38-9d19582bedff",
+                      "name":  "Alert Owner Gmail",
+                      "type":  "n8n-nodes-base.gmail",
+                      "typeVersion":  2.3,
+                      "position":  [
+                                       1792,
+                                       80
+                                   ],
+                      "parameters":  {
+                                         "resource":  "message",
+                                         "operation":  "send",
+                                         "sendTo":  "={{ $(\u0027Prepare Handoff\u0027).item.json.owner_email }}",
+                                         "subject":  "=[Handoff] {{ $(\u0027Prepare Handoff\u0027).item.json.name }} ({{ $(\u0027Prepare Handoff\u0027).item.json.phone }}) — {{ $(\u0027Prepare Handoff\u0027).item.json.reason }}",
+                                         "emailType":  "html",
+                                         "message":  "=\u003ch2\u003e🙋 Human Handoff Alert\u003c/h2\u003e\u003cp\u003e\u003cstrong\u003eBrand:\u003c/strong\u003e {{ $(\u0027Prepare Handoff\u0027).item.json.brand_name }}\u003c/p\u003e\u003cp\u003e\u003cstrong\u003eCustomer:\u003c/strong\u003e {{ $(\u0027Prepare Handoff\u0027).item.json.name }} ({{ $(\u0027Prepare Handoff\u0027).item.json.phone }})\u003c/p\u003e\u003cp\u003e\u003cstrong\u003eReason:\u003c/strong\u003e {{ $(\u0027Prepare Handoff\u0027).item.json.reason }}\u003c/p\u003e{{ $(\u0027Prepare Handoff\u0027).item.json.summary ? \u0027\u003cp\u003e\u003cstrong\u003eSummary:\u003c/strong\u003e \u0027 + $(\u0027Prepare Handoff\u0027).item.json.summary + \u0027\u003c/p\u003e\u0027 : \u0027\u0027 }}\u003cp\u003e\u003cstrong\u003eBot Status:\u003c/strong\u003e PAUSED in Customers sheet (bot_paused = TRUE)\u003c/p\u003e",
+                                         "options":  {
+                                                         "appendAttribution":  false
+                                                     }
+                                     },
+                      "retryOnFail":  true,
+                      "maxTries":  2,
+                      "waitBetweenTries":  3000,
+                      "onError":  "continueRegularOutput",
+                      "webhookId":  "34e1970d-8f18-40a7-87c7-57f426660a99"
+                  },
+                  {
+                      "id":  "58703d60-9927-4c6a-90b8-4cc33ff8a1f8",
+                      "name":  "Return Handoff Result",
+                      "type":  "n8n-nodes-base.set",
+                      "typeVersion":  3.5,
+                      "position":  [
+                                       2016,
+                                       80
+                                   ],
+                      "parameters":  {
+                                         "mode":  "manual",
+                                         "includeOtherFields":  false,
+                                         "assignments":  {
+                                                             "assignments":  [
+                                                                                 {
+                                                                                     "id":  "success",
+                                                                                     "name":  "success",
+                                                                                     "type":  "boolean",
+                                                                                     "value":  true
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "bot_paused",
+                                                                                     "name":  "bot_paused",
+                                                                                     "type":  "boolean",
+                                                                                     "value":  true
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "phone",
+                                                                                     "name":  "phone",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ $(\u0027Prepare Handoff\u0027).item.json.phone }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "reason",
+                                                                                     "name":  "reason",
+                                                                                     "type":  "string",
+                                                                                     "value":  "={{ $(\u0027Prepare Handoff\u0027).item.json.reason }}"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "message",
+                                                                                     "name":  "message",
+                                                                                     "type":  "string",
+                                                                                     "value":  "Customer paused and owner notified for human follow-up."
+                                                                                 }
+                                                                             ]
+                                                         }
+                                     }
+                  }
+              ],
+    "connections":  {
+                        "When Called by Workflow":  {
+                                                        "main":  [
+                                                                     [
+                                                                         {
+                                                                             "node":  "Read Config",
+                                                                             "type":  "main",
+                                                                             "index":  0
+                                                                         }
+                                                                     ]
+                                                                 ]
+                                                    },
+                        "Read Config":  {
+                                            "main":  [
+                                                         [
+                                                             {
+                                                                 "node":  "Read Customers",
+                                                                 "type":  "main",
+                                                                 "index":  0
+                                                             }
+                                                         ]
+                                                     ]
+                                        },
+                        "Read Customers":  {
+                                               "main":  [
+                                                            [
+                                                                {
+                                                                    "node":  "Prepare Handoff",
+                                                                    "type":  "main",
+                                                                    "index":  0
+                                                                }
+                                                            ]
+                                                        ]
+                                           },
+                        "Prepare Handoff":  {
+                                                "main":  [
+                                                             [
+                                                                 {
+                                                                     "node":  "Pause Bot in Customers",
+                                                                     "type":  "main",
+                                                                     "index":  0
+                                                                 }
+                                                             ]
+                                                         ]
+                                            },
+                        "Pause Bot in Customers":  {
+                                                       "main":  [
+                                                                    [
+                                                                        {
+                                                                            "node":  "Has Owner WhatsApp?",
+                                                                            "type":  "main",
+                                                                            "index":  0
+                                                                        }
+                                                                    ]
+                                                                ]
+                                                   },
+                        "Has Owner WhatsApp?":  {
+                                                    "main":  [
+                                                                 [
+                                                                     {
+                                                                         "node":  "Alert Owner WhatsApp",
+                                                                         "type":  "main",
+                                                                         "index":  0
+                                                                     }
+                                                                 ],
+                                                                 [
+                                                                     {
+                                                                         "node":  "Has Owner Email?",
+                                                                         "type":  "main",
+                                                                         "index":  0
+                                                                     }
+                                                                 ]
+                                                             ]
+                                                },
+                        "Alert Owner WhatsApp":  {
+                                                     "main":  [
+                                                                  [
+                                                                      {
+                                                                          "node":  "Has Owner Email?",
+                                                                          "type":  "main",
+                                                                          "index":  0
+                                                                      }
+                                                                  ]
+                                                              ]
+                                                 },
+                        "Has Owner Email?":  {
+                                                 "main":  [
+                                                              [
+                                                                  {
+                                                                      "node":  "Alert Owner Gmail",
+                                                                      "type":  "main",
+                                                                      "index":  0
+                                                                  }
+                                                              ],
+                                                              [
+                                                                  {
+                                                                      "node":  "Return Handoff Result",
+                                                                      "type":  "main",
+                                                                      "index":  0
+                                                                  }
+                                                              ]
+                                                          ]
+                                             },
+                        "Alert Owner Gmail":  {
+                                                  "main":  [
+                                                               [
+                                                                   {
+                                                                       "node":  "Return Handoff Result",
+                                                                       "type":  "main",
+                                                                       "index":  0
+                                                                   }
+                                                               ]
+                                                           ]
+                                              }
+                    },
+    "nodeGroups":  [
+                       {
+                           "id":  "f65f6896-5f92-4170-901e-20885c9c4fe4",
+                           "name":  "Pause customer bot",
+                           "nodeNames":  [
+                                             "Read Config",
+                                             "Read Customers",
+                                             "Prepare Handoff",
+                                             "Pause Bot in Customers"
+                                         ],
+                           "description":  "Reads Config and Customers sheets, merges history, and marks bot_paused=TRUE"
+                       }
+                   ]
+}
