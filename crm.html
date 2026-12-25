@@ -126,26 +126,6 @@
   .brand-name span { color: var(--accent); }
   .brand-sub { font-size: 0.71rem; color: var(--muted); font-weight: 500; }
 
-  /* Login View */
-  #login-view {
-    min-height: 100vh; display: flex; align-items: center; justify-content: center;
-    padding: 20px; background: radial-gradient(circle at top right, var(--accent-dim), transparent 55%), var(--bg);
-  }
-  .login-card {
-    width: 100%; max-width: 410px; background: var(--surface);
-    border: 1px solid var(--border); border-radius: 18px; padding: 28px;
-    box-shadow: 0 18px 50px rgba(15, 23, 42, 0.09);
-  }
-  .login-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
-  .login-hint {
-    background: var(--accent-dim); color: var(--text); border-radius: 10px;
-    padding: 9px 12px; font-size: 0.78rem; margin-bottom: 16px; border: 1px solid rgba(34,197,94,0.25);
-  }
-  .error-box {
-    background: var(--red-dim); border: 1px solid var(--red); color: var(--red);
-    padding: 9px 12px; border-radius: 9px; font-size: 0.82rem; margin-bottom: 12px; display: none;
-  }
-
   /* App Shell: Left Vertical Sidebar + Main Area */
   #app-view { display: flex; min-height: 100vh; }
   aside.sidebar {
@@ -363,9 +343,9 @@
   .chat-reply-bar input { flex: 1; padding: 7px 10px; font-size: 0.83rem; }
   .history-item { padding: 7px 0; border-top: 1px solid var(--border); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 0.81rem; }
 
-  /* Billing */
-  .billing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: 14px; }
-  .bill-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--shadow); }
+  /* Billing & Settings — Full-Width Stacked Lists (No Half Cards) */
+  .billing-grid { display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; }
+  .bill-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--shadow); width: 100%; }
   .bill-card.warn { border-color: var(--amber); }
   .bill-card.crit { border-color: var(--red); }
   .bill-bal { font-size: 1.5rem; font-weight: 800; }
@@ -384,11 +364,16 @@
   .chip.crit { border-color: var(--red); color: var(--red); background: var(--red-dim); }
   .chip.warn { border-color: var(--amber); color: #b45309; background: var(--amber-dim); }
 
-  /* Settings */
-  .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 14px; }
+  /* Full-width stacked Settings & Data Lists */
+  .settings-grid { display: flex; flex-direction: column; gap: 14px; }
+  .full-list { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+  .list-row {
+    width: 100%; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow);
+  }
   .api-row {
     display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
-    padding: 12px; border: 1px solid var(--border); border-radius: 11px; margin-bottom: 10px; background: var(--bg);
+    padding: 12px; border: 1px solid var(--border); border-radius: 11px; margin-bottom: 10px; background: var(--bg); width: 100%;
   }
   .api-info { min-width: 180px; flex: 1; }
   .api-name { font-weight: 700; font-size: 0.9rem; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
@@ -422,44 +407,11 @@
 </head>
 <body>
 
-<!-- LOGIN VIEW -->
-<div id="login-view">
-  <div class="login-card">
-    <div class="login-head">
-      <div class="brand">
-        <div class="brand-logo">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-        </div>
-        <div>
-          <div class="brand-name">Chat<span>Kart</span></div>
-          <div class="brand-sub">D2C WhatsApp CRM</div>
-        </div>
-      </div>
-      <button id="login-theme-btn" class="icon-btn" title="Switch Day / Night">🌙</button>
-    </div>
-
-    <div class="login-hint">
-      <strong>Local Demo Login:</strong> Settings mein jakar Username, Password aur APIs edit/delete kar sakte hain. <em>(Real production ke liye n8n headerAuth token use karein.)</em>
-    </div>
-
-    <div id="login-error" class="error-box"></div>
-    <div class="field">
-      <label class="fld-label" for="login-user">Username</label>
-      <input id="login-user" type="text" placeholder="Enter username" autocomplete="username" />
-    </div>
-    <div class="field">
-      <label class="fld-label" for="login-pass">Password</label>
-      <input id="login-pass" type="password" placeholder="Enter password" autocomplete="current-password" />
-    </div>
-    <button id="login-btn" class="primary" style="width:100%;padding:10px;">Sign In to ChatKart</button>
-  </div>
-</div>
-
-<!-- MAIN APP -->
-<div id="app-view" class="hidden">
+<!-- MAIN APP (Direct Access — No Login Password Gate) -->
+<div id="app-view">
   <div id="sidebar-backdrop" class="backdrop"></div>
 
-  <!-- VERTICAL SIDEBAR -->
+  <!-- FULL VERTICAL LEFT SIDEBAR (9 ITEMS) -->
   <aside id="sidebar" class="sidebar">
     <div class="brand">
       <div class="brand-logo">
@@ -471,7 +423,7 @@
       </div>
     </div>
 
-    <div class="menu-label">Menu</div>
+    <div class="menu-label">Menu (9)</div>
     <nav class="side-nav" id="side-nav">
       <button data-tab="dashboard" class="active">
         <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
@@ -484,6 +436,18 @@
       <button data-tab="customers">
         <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         <span>Customers</span>
+      </button>
+      <button data-tab="chats">
+        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>Chats</span>
+      </button>
+      <button data-tab="products">
+        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+        <span>Products</span>
+      </button>
+      <button data-tab="payments">
+        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        <span>Payments</span>
       </button>
       <button data-tab="handoff">
         <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
@@ -515,12 +479,11 @@
     </div>
 
     <div class="owner-box">
-      <div class="avatar" id="owner-avatar">AB</div>
+      <div class="avatar" id="owner-avatar">SO</div>
       <div class="owner-info">
-        <div class="owner-name" id="owner-display">ABCD</div>
-        <div class="owner-role" id="owner-role">Store Owner</div>
+        <div class="owner-name" id="owner-display">Store Owner</div>
+        <div class="owner-role" id="owner-role">ChatKart Admin</div>
       </div>
-      <button id="logout-btn" class="sm danger" title="Logout">Exit</button>
     </div>
   </aside>
 
@@ -624,7 +587,7 @@
         <button id="refresh-btn" class="sm">Refresh</button>
       </div>
       <div id="order-filters" class="pill-row"></div>
-      <div id="orders-list"></div>
+      <div id="orders-list" class="full-list"></div>
     </section>
 
     <!-- CUSTOMERS -->
@@ -632,12 +595,46 @@
       <div class="toolbar">
         <input id="cust-search" type="search" placeholder="Search customer name, phone, or tag..." />
       </div>
-      <div id="customers-list"></div>
+      <div id="customers-list" class="full-list"></div>
+    </section>
+
+    <!-- CHATS (FULL LIST) -->
+    <section id="tab-chats" class="hidden">
+      <div class="toolbar">
+        <input id="chat-search" type="search" placeholder="Search chats by name, phone, or message..." />
+      </div>
+      <div id="chats-list" class="full-list"></div>
+    </section>
+
+    <!-- PRODUCTS (FULL LIST) -->
+    <section id="tab-products" class="hidden">
+      <div class="card">
+        <div class="card-head" style="margin-bottom:8px;">
+          <div>
+            <div class="card-title">Add Product</div>
+            <div class="card-sub">Manage catalog items synced with calculate_total</div>
+          </div>
+        </div>
+        <div class="grid-edit" style="border-top:none;margin-top:0;padding-top:0;">
+          <input id="new-prod-id" placeholder="Product ID (e.g. G250)" />
+          <input id="new-prod-name" placeholder="Product Name" />
+          <input id="new-prod-price" type="number" min="0" placeholder="Price (Rs.)" />
+          <input id="new-prod-stock" type="number" min="0" placeholder="Stock qty" />
+          <button id="add-prod-btn" class="primary sm">+ Add Product</button>
+        </div>
+      </div>
+      <div id="products-list" class="full-list"></div>
+    </section>
+
+    <!-- PAYMENTS (FULL LIST) -->
+    <section id="tab-payments" class="hidden">
+      <div id="payment-filters" class="pill-row"></div>
+      <div id="payments-list" class="full-list"></div>
     </section>
 
     <!-- HANDOFF -->
     <section id="tab-handoff" class="hidden">
-      <div id="handoff-list"></div>
+      <div id="handoff-list" class="full-list"></div>
     </section>
 
     <!-- BILLING / RECHARGE -->
@@ -655,12 +652,12 @@
     <!-- SETTINGS -->
     <section id="tab-settings" class="hidden">
       <div class="settings-grid">
-        <!-- Account & Password -->
+        <!-- Store Profile (No Login Password) -->
         <div class="card">
           <div class="card-head">
             <div>
-              <div class="card-title">Account &amp; Password</div>
-              <div class="card-sub">Edit CRM username, owner name &amp; login password</div>
+              <div class="card-title">Store Owner Profile</div>
+              <div class="card-sub">Edit display name &amp; role shown in the sidebar (no password gate)</div>
             </div>
           </div>
           <div class="field">
@@ -668,22 +665,10 @@
             <input id="set-owner-name" type="text" />
           </div>
           <div class="field">
-            <label class="fld-label" for="set-username">Username</label>
-            <input id="set-username" type="text" />
+            <label class="fld-label" for="set-owner-role">Role</label>
+            <input id="set-owner-role" type="text" />
           </div>
-          <div class="field">
-            <label class="fld-label" for="set-cur-pass">Current Password</label>
-            <input id="set-cur-pass" type="password" placeholder="Enter current password" />
-          </div>
-          <div class="field">
-            <label class="fld-label" for="set-new-pass">New Password (optional)</label>
-            <input id="set-new-pass" type="password" placeholder="Leave blank to keep current" />
-          </div>
-          <div class="field">
-            <label class="fld-label" for="set-confirm-pass">Confirm New Password</label>
-            <input id="set-confirm-pass" type="password" placeholder="Repeat new password" />
-          </div>
-          <button id="save-account-btn" class="primary">Save Account Changes</button>
+          <button id="save-account-btn" class="primary">Save Profile</button>
         </div>
 
         <!-- Live n8n Connection -->
@@ -708,7 +693,7 @@
             <button id="switch-demo-btn" class="sm">Use Demo Data</button>
           </div>
           <p style="font-size:0.75rem;color:var(--muted);margin-top:12px;">
-            Note: Local browser login (username/password) is for demo/UI lock. Production customer data ke liye hamesha n8n <code>headerAuth</code> token active rakhein.
+            Note: Direct access mode is enabled (no browser login/password). Production customer data ke liye hamesha n8n <code>headerAuth</code> token active rakhein.
           </p>
         </div>
       </div>
@@ -738,7 +723,7 @@
         <div class="card-head" style="margin-bottom:6px;">
           <div>
             <div class="card-title">Reset Local Settings</div>
-            <div class="card-sub">Restores default login (ABCD / 123456), API list, and sample billing balances.</div>
+            <div class="card-sub">Restores default profile, API list, products, and sample billing balances.</div>
           </div>
           <button id="reset-all-btn" class="sm danger">Reset Defaults</button>
         </div>
@@ -769,7 +754,12 @@ const CONFIG = {
   },
 };
 
-const DEFAULT_AUTH = { username: 'ABCD', password: '123456', ownerName: 'ABCD', role: 'Store Owner' };
+const DEFAULT_PROFILE = { ownerName: 'Store Owner', role: 'ChatKart Admin' };
+
+const DEFAULT_PRODUCTS = [
+  { product_id: 'G500', product_name: 'Sample Pack 500g', variant: 'Standard', size: '500g', price: 499, stock: 50, active: true },
+  { product_id: 'G1000', product_name: 'Sample Pack 1kg', variant: 'Family', size: '1kg', price: 899, stock: 30, active: true },
+];
 
 const DEFAULT_APIS = [
   { id: 'whatsapp', name: 'WhatsApp API', endpoint: 'Meta Cloud API v20', keyHint: 'Stored in n8n whatsAppApi', active: true },
@@ -788,11 +778,14 @@ const DEFAULT_BILLING = [
 
 const PAGE_TITLES = {
   dashboard: ['Dashboard', "Welcome back! Here's what's happening with your store today."],
-  orders:    ['Orders', 'Filter, search, change status, and add tracking IDs.'],
-  customers: ['Customers', 'WhatsApp chat history, order history, notes, tags & AI pause controls.'],
+  orders:    ['Orders', 'Full vertical list of all orders — search, filter & update tracking.'],
+  customers: ['Customers', 'Full list of customers, chat history, notes, tags & AI controls.'],
+  chats:     ['Chats', 'All WhatsApp conversations in one full vertical list with AI pause & handoff.'],
+  products:  ['Products', 'Manage product prices, stock, and active status.'],
+  payments:  ['Payments', 'Full payment status list linked to orders and Razorpay links.'],
   handoff:   ['Handoff Queue', 'Customers waiting for human support (AI paused).'],
   billing:   ['Billing / Recharge', 'Track Gemini, Hostinger, AI Credits & WhatsApp messaging balances.'],
-  settings:  ['Settings', 'Manage login username/password, active APIs, and n8n connection.'],
+  settings:  ['Settings', 'Edit store profile, active APIs, and live n8n connection.'],
 };
 
 const $ = (id) => document.getElementById(id);
@@ -819,15 +812,18 @@ const state = {
   baseUrl: CONFIG.BASE_URL,
   token: '',
   tab: 'dashboard',
-  auth: readStore('ck_auth', DEFAULT_AUTH),
+  profile: readStore('ck_profile', DEFAULT_PROFILE),
+  products: readStore('ck_products', DEFAULT_PRODUCTS),
   apis: readStore('ck_apis', DEFAULT_APIS),
   billing: readStore('ck_billing', DEFAULT_BILLING),
   orders: [],
   customers: [],
   chats: {},
   activeStatus: 'All',
+  activePayFilter: 'All',
   orderQuery: '',
   custQuery: '',
+  chatQuery: '',
 };
 
 function makeDemoData() {
@@ -897,13 +893,12 @@ function applyTheme(t) {
   try { localStorage.setItem('ck_theme', theme); } catch {}
   const ico = theme === 'dark' ? '☀️' : '🌙';
   if ($('theme-toggle-btn')) $('theme-toggle-btn').textContent = ico;
-  if ($('login-theme-btn')) $('login-theme-btn').textContent = ico;
 }
 
 function switchTab(tab) {
   state.tab = tab;
   document.querySelectorAll('#side-nav button').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
-  ['dashboard', 'orders', 'customers', 'handoff', 'billing', 'settings'].forEach((t) => {
+  ['dashboard', 'orders', 'customers', 'chats', 'products', 'payments', 'handoff', 'billing', 'settings'].forEach((t) => {
     $('tab-' + t).classList.toggle('hidden', t !== tab);
   });
   const [title, sub] = PAGE_TITLES[tab] || ['ChatKart', ''];
@@ -987,10 +982,10 @@ function getDaysLeft(w) {
 }
 
 function renderChrome() {
-  const name = state.auth.ownerName || state.auth.username || 'Owner';
+  const name = state.profile.ownerName || 'Store Owner';
   $('owner-display').textContent = name;
-  $('owner-role').textContent = state.auth.role || 'Store Owner';
-  $('owner-avatar').textContent = name.slice(0, 2).toUpperCase();
+  $('owner-role').textContent = state.profile.role || 'ChatKart Admin';
+  $('owner-avatar').textContent = name.split(/\s+/).map((s) => s[0]).join('').slice(0, 2).toUpperCase() || 'SO';
   $('mode-badge').textContent = state.demo ? 'DEMO' : 'LIVE';
   $('mode-badge').className = 'badge ' + (state.demo ? 'b-Pending' : 'b-Paid');
   $('today-pill').textContent = '📅 ' + new Date().toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata', weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
@@ -1179,9 +1174,74 @@ function renderBilling() {
   }).join('');
 }
 
+function renderChats() {
+  const q = state.chatQuery.toLowerCase().trim();
+  const list = state.customers.filter((c) => {
+    if (!q) return true;
+    const key = String(c.phone || '').replace(/\D/g, '').slice(-10);
+    const msgsText = (state.chats[key] || []).map((m) => m.text).join(' ');
+    return [c.name, c.phone, c.tags, msgsText].join(' ').toLowerCase().includes(q);
+  });
+  $('chats-list').innerHTML = list.length ? list.map((c) => renderCustomerCard(c, true)).join('') : '<div class="card empty">No matching chats found.</div>';
+}
+
+function renderProducts() {
+  if (!state.products.length) {
+    $('products-list').innerHTML = '<div class="card empty">No products yet. Add one above.</div>';
+    return;
+  }
+  $('products-list').innerHTML = state.products.map((p) => {
+    const pid = esc(p.product_id);
+    return '<div class="list-row">'
+      + '<div class="item-head" style="margin-bottom:4px;">'
+      + '<div><div class="item-title">' + pid + ' — ' + esc(p.product_name) + ' <span class="badge ' + (p.active ? 'b-Paid' : 'b-Cancelled') + '">' + (p.active ? 'Active' : 'Inactive') + '</span></div>'
+      + '<div class="meta"><span>Variant: ' + esc(p.variant || '-') + '</span><span>Size: ' + esc(p.size || '-') + '</span><span>Stock: <strong>' + esc(p.stock) + '</strong></span></div></div>'
+      + '<div style="font-size:1.15rem;font-weight:800;color:var(--accent);">' + money(p.price) + '</div>'
+      + '</div>'
+      + '<div class="grid-edit" style="margin-top:8px;padding-top:8px;">'
+      + '<input type="number" min="0" data-pp="' + pid + '" value="' + esc(p.price) + '" placeholder="Price Rs." />'
+      + '<input type="number" min="0" data-ps="' + pid + '" value="' + esc(p.stock) + '" placeholder="Stock" />'
+      + '<button class="sm save-prod-btn" data-pid="' + pid + '">Save</button>'
+      + '<button class="sm ' + (p.active ? '' : 'primary') + ' toggle-prod-btn" data-pid="' + pid + '">' + (p.active ? 'Deactivate' : 'Activate') + '</button>'
+      + '<button class="sm danger del-prod-btn" data-pid="' + pid + '">Delete</button>'
+      + '</div></div>';
+  }).join('');
+}
+
+function renderPayments() {
+  const filters = ['All', 'Paid', 'Pending', 'Failed'];
+  $('payment-filters').innerHTML = filters.map((f) =>
+    '<button class="sm ' + (state.activePayFilter === f ? 'active' : '') + '" data-pay-filter="' + esc(f) + '">' + esc(f) + '</button>'
+  ).join('');
+  const list = state.orders.filter((o) => {
+    const s = String(o.status || '').trim();
+    if (state.activePayFilter === 'All') return true;
+    if (state.activePayFilter === 'Paid') return ['Paid', 'Shipped', 'Delivered'].includes(s);
+    return s === state.activePayFilter;
+  });
+  if (!list.length) {
+    $('payments-list').innerHTML = '<div class="card empty">No matching payments found.</div>';
+    return;
+  }
+  $('payments-list').innerHTML = list.map((o) => {
+    const s = String(o.status || '').trim();
+    const isPaid = ['Paid', 'Shipped', 'Delivered'].includes(s);
+    const payLabel = isPaid ? 'Paid' : (s === 'Failed' ? 'Failed' : 'Pending');
+    const bCls = isPaid ? 'b-Paid' : (s === 'Failed' ? 'b-Failed' : 'b-Pending');
+    return '<div class="list-row">'
+      + '<div class="item-head" style="margin:0;">'
+      + '<div><div class="item-title">' + esc(o.order_id) + ' — ' + esc(o.name) + '</div>'
+      + '<div class="meta"><span>📞 ' + esc(o.phone) + '</span><span>📅 ' + esc(o.created_at) + '</span>'
+      + (o.payment_link_url ? '<span>Link: ' + esc(o.payment_link_url) + '</span>' : '<span>Razorpay link: ' + (isPaid ? 'Captured' : 'Awaiting / Retry') + '</span>')
+      + '</div></div>'
+      + '<div style="text-align:right;"><span class="badge ' + bCls + '">' + payLabel + '</span><div style="font-size:1.1rem;font-weight:800;margin-top:4px;">' + money(o.total) + '</div></div>'
+      + '</div></div>';
+  }).join('');
+}
+
 function renderSettings() {
-  $('set-owner-name').value = state.auth.ownerName || state.auth.username;
-  $('set-username').value = state.auth.username;
+  $('set-owner-name').value = state.profile.ownerName || 'Store Owner';
+  $('set-owner-role').value = state.profile.role || 'ChatKart Admin';
   $('cfg-url').value = state.baseUrl || CONFIG.BASE_URL;
   $('hdr-label').textContent = CONFIG.AUTH_HEADER_NAME;
 
@@ -1208,12 +1268,15 @@ function renderAll() {
   renderOrderFilters();
   renderOrders();
   renderCustomers();
+  renderChats();
+  renderProducts();
+  renderPayments();
   renderHandoff();
   renderBilling();
   renderSettings();
 }
 
-// Enter App Helper
+// Enter App Helper (Direct Access — No Login Screen)
 function enterApp(demoMode) {
   state.demo = demoMode;
   if (demoMode) {
@@ -1222,9 +1285,7 @@ function enterApp(demoMode) {
     state.customers = demo.customers;
     state.chats = demo.chats;
   }
-  $('login-view').classList.add('hidden');
-  $('app-view').classList.remove('hidden');
-  switchTab('dashboard');
+  switchTab(state.tab || 'dashboard');
   renderAll();
   if (!demoMode) loadAll();
 }
@@ -1388,31 +1449,57 @@ document.addEventListener('click', async (e) => {
       renderSettings();
       toast(a.name + ' deleted');
     }
+    return;
+  }
+
+  const payFilter = e.target.closest('[data-pay-filter]');
+  if (payFilter) {
+    state.activePayFilter = payFilter.dataset.payFilter;
+    renderPayments();
+    return;
+  }
+
+  const saveProd = e.target.closest('.save-prod-btn');
+  if (saveProd) {
+    const pid = saveProd.dataset.pid;
+    const p = state.products.find((x) => x.product_id === pid);
+    const pr = document.querySelector('[data-pp="' + CSS.escape(pid) + '"]');
+    const st = document.querySelector('[data-ps="' + CSS.escape(pid) + '"]');
+    if (p) {
+      if (pr) p.price = Math.max(0, Number(pr.value) || 0);
+      if (st) p.stock = Math.max(0, Math.floor(Number(st.value) || 0));
+      writeStore('ck_products', state.products);
+      renderProducts();
+      toast(pid + ' updated');
+    }
+    return;
+  }
+
+  const toggleProd = e.target.closest('.toggle-prod-btn');
+  if (toggleProd) {
+    const p = state.products.find((x) => x.product_id === toggleProd.dataset.pid);
+    if (p) {
+      p.active = !p.active;
+      writeStore('ck_products', state.products);
+      renderProducts();
+      toast(p.product_id + (p.active ? ' activated' : ' deactivated'));
+    }
+    return;
+  }
+
+  const delProd = e.target.closest('.del-prod-btn');
+  if (delProd) {
+    const p = state.products.find((x) => x.product_id === delProd.dataset.pid);
+    if (p && confirm('Delete product "' + p.product_id + '"?')) {
+      state.products = state.products.filter((x) => x.product_id !== p.product_id);
+      writeStore('ck_products', state.products);
+      renderProducts();
+      toast(p.product_id + ' deleted');
+    }
   }
 });
 
-// Login & Controls
-$('login-btn').addEventListener('click', () => {
-  const u = $('login-user').value.trim();
-  const p = $('login-pass').value;
-  if (u === state.auth.username && p === state.auth.password) {
-    showError('login-error', '');
-    sessionStorage.setItem('ck_logged_in', '1');
-    enterApp(true);
-    toast('Welcome, ' + (state.auth.ownerName || u) + '!');
-  } else {
-    showError('login-error', 'Invalid username or password.');
-  }
-});
-$('login-pass').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('login-btn').click(); });
-
-$('logout-btn').addEventListener('click', () => {
-  sessionStorage.removeItem('ck_logged_in');
-  $('login-pass').value = '';
-  $('app-view').classList.add('hidden');
-  $('login-view').classList.remove('hidden');
-});
-
+// Controls (No Login Required)
 $('menu-toggle').addEventListener('click', () => {
   $('sidebar').classList.toggle('open');
   $('sidebar-backdrop').classList.toggle('show');
@@ -1423,7 +1510,6 @@ $('sidebar-backdrop').addEventListener('click', () => {
 });
 
 $('theme-toggle-btn').addEventListener('click', () => applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
-$('login-theme-btn').addEventListener('click', () => applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
 
 $('global-ai-btn').addEventListener('click', () => {
   state.globalAiPaused = !state.globalAiPaused;
@@ -1449,7 +1535,25 @@ $('global-search').addEventListener('input', (e) => {
 });
 $('order-search').addEventListener('input', (e) => { state.orderQuery = e.target.value; renderOrders(); });
 $('cust-search').addEventListener('input', (e) => { state.custQuery = e.target.value; renderCustomers(); });
+$('chat-search').addEventListener('input', (e) => { state.chatQuery = e.target.value; renderChats(); });
 $('refresh-btn').addEventListener('click', loadAll);
+
+$('add-prod-btn').addEventListener('click', () => {
+  const pid = $('new-prod-id').value.trim().toUpperCase();
+  const pname = $('new-prod-name').value.trim();
+  const price = Math.max(0, Number($('new-prod-price').value) || 0);
+  const stock = Math.max(0, Math.floor(Number($('new-prod-stock').value) || 0));
+  if (!pid || !pname) { toast('Enter Product ID and Name', true); return; }
+  if (state.products.some((p) => p.product_id.toUpperCase() === pid)) { toast('Product ID already exists', true); return; }
+  state.products.push({ product_id: pid, product_name: pname, variant: 'Standard', size: '-', price, stock, active: true });
+  writeStore('ck_products', state.products);
+  $('new-prod-id').value = '';
+  $('new-prod-name').value = '';
+  $('new-prod-price').value = '';
+  $('new-prod-stock').value = '';
+  renderProducts();
+  toast(pid + ' added');
+});
 
 $('reset-billing-btn').addEventListener('click', () => {
   state.billing = JSON.parse(JSON.stringify(DEFAULT_BILLING));
@@ -1458,29 +1562,16 @@ $('reset-billing-btn').addEventListener('click', () => {
   toast('Sample billing balances reset');
 });
 
-// Settings Actions
+// Settings Actions (No Password Required)
 $('save-account-btn').addEventListener('click', () => {
-  const curPass = $('set-cur-pass').value;
-  const newPass = $('set-new-pass').value;
-  const confPass = $('set-confirm-pass').value;
-  const newUser = $('set-username').value.trim();
-  const newOwner = $('set-owner-name').value.trim() || newUser;
-
-  if (!newUser) { toast('Username cannot be empty', true); return; }
-  if (curPass !== state.auth.password) { toast('Current password is incorrect', true); return; }
-  if (newPass) {
-    if (newPass.length < 4) { toast('New password must be at least 4 characters', true); return; }
-    if (newPass !== confPass) { toast('New passwords do not match', true); return; }
-    state.auth.password = newPass;
-  }
-  state.auth.username = newUser;
-  state.auth.ownerName = newOwner;
-  writeStore('ck_auth', state.auth);
-  $('set-cur-pass').value = '';
-  $('set-new-pass').value = '';
-  $('set-confirm-pass').value = '';
+  const newOwner = $('set-owner-name').value.trim();
+  const newRole = $('set-owner-role').value.trim();
+  if (!newOwner) { toast('Display name cannot be empty', true); return; }
+  state.profile.ownerName = newOwner;
+  state.profile.role = newRole || 'ChatKart Admin';
+  writeStore('ck_profile', state.profile);
   renderChrome();
-  toast('Account & password updated!');
+  toast('Profile updated!');
 });
 
 $('add-api-btn').addEventListener('click', () => {
@@ -1525,22 +1616,22 @@ $('switch-demo-btn').addEventListener('click', () => {
 });
 
 $('reset-all-btn').addEventListener('click', () => {
-  if (!confirm('Reset login (ABCD / 123456), APIs, and billing to defaults?')) return;
-  localStorage.removeItem('ck_auth');
+  if (!confirm('Reset profile, products, APIs, and billing to defaults?')) return;
+  localStorage.removeItem('ck_profile');
+  localStorage.removeItem('ck_products');
   localStorage.removeItem('ck_apis');
   localStorage.removeItem('ck_billing');
-  state.auth = JSON.parse(JSON.stringify(DEFAULT_AUTH));
+  state.profile = JSON.parse(JSON.stringify(DEFAULT_PROFILE));
+  state.products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
   state.apis = JSON.parse(JSON.stringify(DEFAULT_APIS));
   state.billing = JSON.parse(JSON.stringify(DEFAULT_BILLING));
   renderAll();
-  toast('Defaults restored (ABCD / 123456)');
+  toast('Defaults restored');
 });
 
-// Init
+// Init — opens straight into ChatKart CRM (no login screen)
 applyTheme(localStorage.getItem('ck_theme') || 'light');
-if (sessionStorage.getItem('ck_logged_in') === '1') {
-  enterApp(true);
-}
+enterApp(true);
 </script>
 </body>
 </html>
