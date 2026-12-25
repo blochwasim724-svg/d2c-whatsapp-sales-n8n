@@ -19,6 +19,36 @@
     --red: #ef4444;
     --purple: #a855f7;
     --radius: 12px;
+    --chat-bg: #0b1220;
+    --bubble-user: #1f2937;
+    --bubble-user-text: #f8fafc;
+    --bubble-bot: #14532d;
+    --bubble-bot-text: #ecfdf5;
+    --bubble-human: #3b0764;
+    --bubble-human-text: #f3e8ff;
+    --note-text: #cbd5e1;
+  }
+  [data-theme="light"] {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --surface2: #e2e8f0;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #16a34a;
+    --accent-dim: rgba(22, 163, 74, 0.12);
+    --blue: #0284c7;
+    --amber: #d97706;
+    --red: #dc2626;
+    --purple: #7c3aed;
+    --chat-bg: #e9eef5;
+    --bubble-user: #ffffff;
+    --bubble-user-text: #0f172a;
+    --bubble-bot: #dcfce7;
+    --bubble-bot-text: #14532d;
+    --bubble-human: #ede9fe;
+    --bubble-human-text: #4c1d95;
+    --note-text: #334155;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -27,6 +57,7 @@
     color: var(--text);
     line-height: 1.45;
     min-height: 100vh;
+    transition: background 0.2s, color 0.2s;
   }
   .container { max-width: 1120px; margin: 0 auto; padding: 14px; }
   header {
@@ -70,18 +101,32 @@
     padding: 9px 12px; border-radius: 8px; font-size: 0.84rem; margin-bottom: 12px; display: none;
   }
 
-  /* Tabs */
+  /* Sticky Full-Width Horizontal Tabs Bar */
   nav.tabs {
-    display: flex; gap: 6px; overflow-x: auto; padding: 12px 0;
-    scrollbar-width: none;
+    position: sticky; top: 0; z-index: 40;
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 6px; margin: 12px 0 14px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.16);
   }
-  nav.tabs::-webkit-scrollbar { display: none; }
   nav.tabs button {
-    white-space: nowrap; border-radius: 999px; background: var(--surface);
-    padding: 8px 15px; font-size: 0.86rem;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    white-space: nowrap; border-radius: 8px; border: 1px solid transparent;
+    background: transparent; color: var(--muted);
+    padding: 10px 8px; font-size: 0.86rem; font-weight: 600;
+    border-bottom: 3px solid transparent;
   }
+  nav.tabs button:hover { background: var(--surface2); color: var(--text); border-color: transparent; }
   nav.tabs button.active {
-    background: var(--accent-dim); border-color: var(--accent); color: #86efac;
+    background: var(--accent-dim); color: var(--accent);
+    border-color: rgba(34,197,94,0.3); border-bottom: 3px solid var(--accent);
+  }
+  @media (max-width: 680px) {
+    nav.tabs {
+      display: flex; overflow-x: auto; scrollbar-width: none; gap: 4px;
+    }
+    nav.tabs::-webkit-scrollbar { display: none; }
+    nav.tabs button { flex: 1 0 auto; padding: 9px 12px; font-size: 0.8rem; }
   }
   .badge {
     display: inline-block; padding: 2px 8px; border-radius: 999px;
@@ -141,11 +186,101 @@
   }
   .note-pre {
     background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
-    padding: 8px; font-size: 0.78rem; color: #cbd5e1; white-space: pre-wrap; margin: 8px 0;
+    padding: 8px; font-size: 0.78rem; color: var(--note-text); white-space: pre-wrap; margin: 8px 0;
     max-height: 120px; overflow-y: auto;
   }
-  .history-list { margin-top: 8px; font-size: 0.8rem; color: #cbd5e1; }
+  .history-list { margin-top: 8px; font-size: 0.8rem; color: var(--note-text); }
   .history-item { padding: 6px 0; border-top: 1px solid rgba(51,65,85,0.6); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .btn-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  button.purple { background: rgba(168,85,247,0.2); border-color: var(--purple); color: #e9d5ff; }
+  button.purple:hover { background: rgba(168,85,247,0.32); }
+  .ai-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+  .ai-on { background: rgba(34,197,94,0.16); color: #86efac; border: 1px solid rgba(34,197,94,0.45); }
+  .ai-off { background: rgba(168,85,247,0.2); color: #e9d5ff; border: 1px solid rgba(168,85,247,0.5); }
+  .global-banner {
+    background: rgba(168,85,247,0.16); border: 1px solid var(--purple); color: #e9d5ff;
+    padding: 9px 12px; border-radius: 8px; font-size: 0.83rem; margin-top: 10px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  /* WhatsApp-style Chat History */
+  .chat-box {
+    margin-top: 10px; border: 1px solid var(--border); border-radius: 10px;
+    background: var(--chat-bg); overflow: hidden;
+  }
+  .chat-box > summary {
+    cursor: pointer; padding: 8px 11px; font-size: 0.82rem; font-weight: 700;
+    color: var(--accent); background: var(--accent-dim); list-style: none;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .chat-box > summary::-webkit-details-marker { display: none; }
+  .chat-wrap {
+    padding: 10px; max-height: 260px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .bubble {
+    max-width: 82%; padding: 7px 11px; border-radius: 10px; font-size: 0.83rem;
+    line-height: 1.4; word-wrap: break-word; white-space: pre-wrap;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+  }
+  .bubble .b-meta {
+    display: flex; justify-content: space-between; gap: 10px;
+    font-size: 0.69rem; opacity: 0.75; margin-top: 3px;
+  }
+  .bubble.user { align-self: flex-start; background: var(--bubble-user); color: var(--bubble-user-text); border-bottom-left-radius: 3px; }
+  .bubble.bot { align-self: flex-end; background: var(--bubble-bot); color: var(--bubble-bot-text); border-bottom-right-radius: 3px; }
+  .bubble.human { align-self: flex-end; background: var(--bubble-human); color: var(--bubble-human-text); border: 1px solid rgba(168,85,247,0.45); border-bottom-right-radius: 3px; }
+  .bubble.system {
+    align-self: center; max-width: 95%; background: var(--surface2);
+    color: var(--muted); font-size: 0.74rem; padding: 3px 10px; border-radius: 999px;
+  }
+  /* Billing Cards */
+  .billing-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px;
+    margin-bottom: 14px;
+  }
+  .bill-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 15px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .bill-card.warn { border-color: var(--amber); }
+  .bill-card.crit { border-color: var(--red); }
+  .bill-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .bill-bal { font-size: 1.45rem; font-weight: 800; }
+  .bill-bar { background: var(--bg); height: 8px; border-radius: 999px; overflow: hidden; }
+  .bill-bar-fill { height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.25s; }
+  .bill-bar-fill.warn { background: var(--amber); }
+  .bill-bar-fill.crit { background: var(--red); }
+  .bill-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 2px; }
+  .bill-actions a {
+    display: inline-block; text-decoration: none; border: 1px solid var(--border);
+    background: var(--surface2); color: var(--text); padding: 5px 10px;
+    border-radius: 8px; font-size: 0.78rem; font-weight: 600;
+  }
+  .bill-actions a:hover { border-color: var(--blue); color: var(--blue); }
+  .info-banner {
+    background: rgba(56,189,248,0.12); border: 1px solid var(--blue); color: var(--text);
+    padding: 10px 12px; border-radius: 8px; font-size: 0.82rem; margin-bottom: 14px;
+  }
+  .dash-bill-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    flex-wrap: wrap;
+  }
+  .dash-bill-chips { display: flex; gap: 8px; flex-wrap: wrap; font-size: 0.8rem; }
+  .chip {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 999px;
+    padding: 4px 10px; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .chip.crit { border-color: var(--red); color: var(--red); }
+  .chip.warn { border-color: var(--amber); color: var(--amber); }
+  .login-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .chat-reply-bar {
+    display: flex; gap: 6px; margin-top: 8px;
+  }
+  .chat-reply-bar input { flex: 1; padding: 7px 10px; font-size: 0.83rem; }
   .empty { text-align: center; color: var(--muted); padding: 30px 10px; font-size: 0.9rem; }
   .hidden { display: none !important; }
 
@@ -171,7 +306,10 @@
 
   <!-- LOGIN BOX -->
   <div id="login-view">
-    <h2>D2C WhatsApp CRM</h2>
+    <div class="login-top">
+      <h2 style="margin:0;">D2C WhatsApp CRM</h2>
+      <button id="login-theme-btn" class="sm" title="Switch Day/Night theme">☀️ Light</button>
+    </div>
     <p>Apne n8n webhook base URL aur header token se login karein. Koi secret file mein hardcode nahi hai.</p>
     <div id="login-error" class="error-box"></div>
     <div class="field">
@@ -191,19 +329,27 @@
     <header>
       <h1><span class="dot"></span> D2C WhatsApp CRM <span id="demo-badge" class="badge b-Pending hidden">DEMO</span></h1>
       <div class="header-actions">
+        <button id="theme-toggle-btn" class="sm" title="Switch Day/Night theme">☀️ Light</button>
+        <button id="global-ai-btn" class="sm ai-pill ai-on" title="Pause or Resume AI Agent for testing">AI Agent: ACTIVE</button>
         <span id="last-sync" style="color:var(--muted);font-size:0.76rem;"></span>
         <button id="refresh-btn" class="sm">Refresh</button>
         <button id="logout-btn" class="sm danger">Logout</button>
       </div>
     </header>
 
+    <div id="global-pause-banner" class="global-banner hidden">
+      <span><strong>AI Agent Paused (Global):</strong> Demo mode mein sab automated replies ruk gaye hain. Human team takeover active.</span>
+      <button id="global-resume-btn" class="sm primary">Resume AI Agent</button>
+    </div>
+
     <div id="app-error" class="error-box" style="margin-top:10px;"></div>
 
     <nav class="tabs">
-      <button data-tab="dashboard" class="active">Dashboard</button>
-      <button data-tab="orders">Orders</button>
-      <button data-tab="customers">Customers</button>
-      <button data-tab="handoff">Handoff Queue <span id="handoff-count" class="count-pill hidden">0</span></button>
+      <button data-tab="dashboard" class="active">📊 Dashboard</button>
+      <button data-tab="orders">📦 Orders</button>
+      <button data-tab="customers">👥 Customers</button>
+      <button data-tab="handoff">🙋 Handoff <span id="handoff-count" class="count-pill hidden">0</span></button>
+      <button data-tab="billing">💳 Billing &amp; Recharge <span id="billing-alert-pill" class="count-pill hidden">0</span></button>
     </nav>
 
     <!-- DASHBOARD -->
@@ -213,6 +359,15 @@
         <div class="kpi"><div class="label">Aaj ki Sale (Paid+)</div><div class="val" id="kpi-today-sale">Rs. 0.00</div><div class="sub" id="kpi-paid-count">0 orders</div></div>
         <div class="kpi"><div class="label">Pending / Failed</div><div class="val" id="kpi-pending-count">0</div><div class="sub" id="kpi-pending-value">Rs. 0.00</div></div>
         <div class="kpi"><div class="label">Handoff Queue</div><div class="val" id="kpi-handoff">0</div><div class="sub">Bot paused chats</div></div>
+      </div>
+      <div class="card">
+        <div class="dash-bill-row">
+          <div>
+            <div class="item-title" style="margin-bottom:6px;">Credits &amp; Recharge Snapshot</div>
+            <div id="dash-billing-chips" class="dash-bill-chips"></div>
+          </div>
+          <button id="goto-billing-btn" class="sm primary">Manage &amp; Recharge →</button>
+        </div>
       </div>
       <div class="card">
         <div class="item-title" style="margin-bottom:10px;">Orders by Status</div>
@@ -241,6 +396,19 @@
     <section id="tab-handoff" class="hidden">
       <div id="handoff-list"></div>
     </section>
+
+    <!-- BILLING & RECHARGE -->
+    <section id="tab-billing" class="hidden">
+      <div class="info-banner">
+        <strong>All-in-One Wallet &amp; Recharge Tracker:</strong> Gemini API, Hostinger Hosting, AI Credits aur WhatsApp Messaging ka balance &amp; next recharge date ek hi jagah track karein.
+        <em>(Security note: Browser directly card payment ya provider API keys store nahi karta — live auto-sync ke liye backend billing API jodni hogi; neeche Demo Top-up + direct official recharge portals diye gaye hain.)</em>
+      </div>
+      <div class="kpi-grid" id="billing-kpis"></div>
+      <div class="billing-grid" id="billing-cards"></div>
+      <div class="toolbar">
+        <button id="reset-billing-btn" class="sm">Reset Default Sample Balances</button>
+      </div>
+    </section>
   </div>
 </div>
 
@@ -257,16 +425,105 @@ const CONFIG = {
   SALE_STATUSES: ['Paid', 'Shipped', 'Delivered'],
 };
 
+const DEFAULT_BILLING = [
+  {
+    id: 'gemini',
+    name: 'Gemini API',
+    subtitle: 'AI Sales Agent LLM usage',
+    balance: 420.00,
+    monthlyBudget: 1500.00,
+    spentMonth: 680.00,
+    lowThreshold: 500.00,
+    dailyBurn: 38.00,
+    unitNote: 'Pay-as-you-go INR estimate',
+    portalLabel: 'Google AI Studio Billing',
+    portalUrl: 'https://aistudio.google.com/',
+  },
+  {
+    id: 'hostinger',
+    name: 'Hostinger Hosting',
+    subtitle: 'n8n / VPS / domain renewal wallet',
+    balance: 1850.00,
+    monthlyBudget: 1200.00,
+    spentMonth: 1200.00,
+    lowThreshold: 600.00,
+    dailyBurn: 40.00,
+    unitNote: 'Renewal cycle: monthly',
+    portalLabel: 'Hostinger hPanel Billing',
+    portalUrl: 'https://hpanel.hostinger.com/billing',
+  },
+  {
+    id: 'ai_credits',
+    name: 'AI Credits (Extra)',
+    subtitle: 'Backup model / automation credits',
+    balance: 180.00,
+    monthlyBudget: 1000.00,
+    spentMonth: 820.00,
+    lowThreshold: 250.00,
+    dailyBurn: 30.00,
+    unitNote: 'Low balance — recharge soon',
+    portalLabel: 'n8n Cloud Billing',
+    portalUrl: 'https://app.n8n.cloud/',
+  },
+  {
+    id: 'whatsapp',
+    name: 'WhatsApp Messaging (Meta)',
+    subtitle: 'Templates + service conversation charges',
+    balance: 940.00,
+    monthlyBudget: 2500.00,
+    spentMonth: 1120.00,
+    lowThreshold: 500.00,
+    dailyBurn: 52.00,
+    unitNote: '~0.80–1.00 / marketing template',
+    portalLabel: 'Meta WhatsApp Billing',
+    portalUrl: 'https://business.facebook.com/billing_hub',
+  },
+];
+
+function loadBillingState() {
+  try {
+    const raw = localStorage.getItem('crm_billing_wallets');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length === DEFAULT_BILLING.length) return parsed;
+    }
+  } catch {}
+  return DEFAULT_BILLING.map((b) => Object.assign({}, b));
+}
+
+function saveBillingState() {
+  try { localStorage.setItem('crm_billing_wallets', JSON.stringify(state.billing)); } catch {}
+}
+
+function applyTheme(theme) {
+  const t = theme === 'light' ? 'light' : 'dark';
+  if (t === 'light') document.documentElement.setAttribute('data-theme', 'light');
+  else document.documentElement.removeAttribute('data-theme');
+  try { localStorage.setItem('crm_theme', t); } catch {}
+  const label = t === 'light' ? '🌙 Dark' : '☀️ Light';
+  const b1 = $('theme-toggle-btn');
+  const b2 = $('login-theme-btn');
+  if (b1) b1.textContent = label;
+  if (b2) b2.textContent = label;
+}
+
 const state = {
   demo: false,
+  globalAiPaused: false,
   baseUrl: '',
   token: '',
   orders: [],
   customers: [],
+  chats: {},
+  billing: loadBillingState(),
   activeStatus: 'All',
   orderQuery: '',
   custQuery: '',
 };
+
+function nowTimeIST() {
+  return new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
+}
 
 function makeDemoData() {
   const today = todayIST();
@@ -284,6 +541,34 @@ function makeDemoData() {
       { phone: '9988776655', name: 'Rohan Mehta', first_seen: today + ' 09:00:00', last_order_date: today + ' 09:05:00', total_orders: 2, total_spent: '1595.00', bot_paused: 'FALSE', tags: 'vip', notes: '' },
       { phone: '9001122334', name: 'Neha Verma', first_seen: today + ' 08:20:00', last_order_date: '', total_orders: 0, total_spent: '0.00', bot_paused: 'TRUE', tags: 'handoff', notes: '[Demo HANDOFF] Payment failed twice, wants callback' },
     ],
+    chats: {
+      '9876543210': [
+        { role: 'user', text: 'Hi, Sample Pack 500g ka price kya hai?', time: '10:10 AM' },
+        { role: 'bot', text: 'Namaste Aarav ji! Sample Pack 500g (G500) Rs. 499.00 ka hai. 2 pack loge to subtotal Rs. 998.00 + delivery Rs. 49.00 = Rs. 1047.00 hoga. Photo bheju?', time: '10:10 AM' },
+        { role: 'user', text: 'Haan 2 pack confirm kar do. Aarav Patel, 12 MG Road, Ahmedabad, 380001', time: '10:13 AM' },
+        { role: 'bot', text: 'Order summary confirm kijiye:\n• G500 × 2 = Rs. 998.00\n• Delivery = Rs. 49.00\n• Total = Rs. 1047.00\nPayment link bhej du?', time: '10:13 AM' },
+        { role: 'user', text: 'Yes bhej do', time: '10:14 AM' },
+        { role: 'bot', text: 'Aapka order ORD-DEMO-101 save ho gaya hai! Payment link (2 ghante valid): https://rzp.io/i/demo-101', time: '10:15 AM' },
+        { role: 'system', text: 'Razorpay webhook: payment_link.paid — Status updated to Paid', time: '10:16 AM' },
+      ],
+      '9123456789': [
+        { role: 'user', text: 'Mera order ORD-DEMO-102 cancel karna hai aur refund chahiye', time: '11:42 AM' },
+        { role: 'bot', text: 'Priya ji, cancellation aur refund ke liye main abhi hamari team ko connect kar rahi hoon. Woh aapse jaldi baat karenge.', time: '11:42 AM' },
+        { role: 'system', text: 'handoff_to_human triggered — AI Agent paused (bot_paused = TRUE)', time: '11:42 AM' },
+        { role: 'human', text: 'Hi Priya, main team se bol raha hoon. Aapka order dispatch nahi hua hai — main refund process check karke 5 min mein update karta hoon.', time: '11:46 AM' },
+      ],
+      '9988776655': [
+        { role: 'user', text: 'G500 ka photo bhejo', time: '09:01 AM' },
+        { role: 'bot', text: '[Tool: send_product_photo] Sample Pack 500g ki photo WhatsApp par bhej di gayi hai.', time: '09:01 AM' },
+        { role: 'user', text: 'Dispatch hua kya?', time: '09:06 AM' },
+        { role: 'bot', text: 'Ji Rohan ji! Order ORD-DEMO-103 Delhivery se ship ho gaya hai. Tracking ID: DLV12345678', time: '09:06 AM' },
+      ],
+      '9001122334': [
+        { role: 'user', text: 'Payment 2 baar fail ho gaya UPI se, koi call kar sakta hai?', time: '08:31 AM' },
+        { role: 'bot', text: 'Maaf kijiye Neha ji, pareshani ke liye! Maine aapka chat hamari team ko handoff kar diya hai — aapko jaldi callback milega.', time: '08:31 AM' },
+        { role: 'system', text: 'handoff_to_human triggered — Calendar callback reminder scheduled', time: '08:32 AM' },
+      ],
+    },
   };
 }
 
@@ -389,12 +674,95 @@ function getHandoffCustomers() {
   return state.customers.filter((c) => isPaused(c.bot_paused) || String(c.tags || '').toLowerCase().includes('handoff'));
 }
 
+function renderGlobalAiState() {
+  const btn = $('global-ai-btn');
+  const banner = $('global-pause-banner');
+  if (state.globalAiPaused) {
+    btn.className = 'sm ai-pill ai-off';
+    btn.textContent = 'AI Agent: PAUSED';
+    banner.classList.remove('hidden');
+  } else {
+    btn.className = 'sm ai-pill ai-on';
+    btn.textContent = 'AI Agent: ACTIVE';
+    banner.classList.add('hidden');
+  }
+}
+
+function getWalletStatus(w) {
+  const bal = Number(w.balance) || 0;
+  const low = Number(w.lowThreshold) || 200;
+  if (bal <= low * 0.6) return { cls: 'crit', label: 'Recharge Now' };
+  if (bal <= low) return { cls: 'warn', label: 'Low Balance' };
+  return { cls: 'ok', label: 'Healthy' };
+}
+
+function getDaysLeft(w) {
+  const burn = Number(w.dailyBurn) || 0;
+  if (burn <= 0) return 999;
+  return Math.max(0, Math.floor((Number(w.balance) || 0) / burn));
+}
+
+function renderBilling() {
+  const totalBal = state.billing.reduce((s, w) => s + (Number(w.balance) || 0), 0);
+  const totalSpent = state.billing.reduce((s, w) => s + (Number(w.spentMonth) || 0), 0);
+  const alertWallets = state.billing.filter((w) => getWalletStatus(w).cls !== 'ok');
+  const soonest = state.billing.slice().sort((a, b) => getDaysLeft(a) - getDaysLeft(b))[0];
+  const soonestDays = soonest ? getDaysLeft(soonest) : 0;
+  const nextDate = new Date(Date.now() + soonestDays * 86400000).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+
+  const pill = $('billing-alert-pill');
+  pill.textContent = alertWallets.length;
+  pill.classList.toggle('hidden', alertWallets.length === 0);
+
+  const dashChips = $('dash-billing-chips');
+  if (dashChips) {
+    dashChips.innerHTML = state.billing.map((w) => {
+      const st = getWalletStatus(w);
+      return '<span class="chip ' + st.cls + '"><strong>' + esc(w.name.split(' ')[0]) + ':</strong> ' + money(w.balance) + ' (' + getDaysLeft(w) + 'd)</span>';
+    }).join('');
+  }
+
+  $('billing-kpis').innerHTML = ''
+    + '<div class="kpi"><div class="label">Total Remaining Balance</div><div class="val">' + money(totalBal) + '</div><div class="sub">Across all 4 services</div></div>'
+    + '<div class="kpi"><div class="label">Month Spend (Est.)</div><div class="val">' + money(totalSpent) + '</div><div class="sub">Gemini + Hosting + AI + WA</div></div>'
+    + '<div class="kpi"><div class="label">Low / Recharge Alerts</div><div class="val" style="color:' + (alertWallets.length ? 'var(--red)' : 'var(--accent)') + ';">' + alertWallets.length + '</div><div class="sub">' + (alertWallets.length ? alertWallets.map((w) => w.name.split(' ')[0]).join(', ') : 'Sab wallets healthy hain') + '</div></div>'
+    + '<div class="kpi"><div class="label">Next Recharge Needed</div><div class="val" style="font-size:1.2rem;">' + esc(soonestDays) + ' days</div><div class="sub">' + esc(soonest ? soonest.name + ' • ~' + nextDate : '-') + '</div></div>';
+
+  $('billing-cards').innerHTML = state.billing.map((w) => {
+    const st = getWalletStatus(w);
+    const days = getDaysLeft(w);
+    const pct = Math.max(2, Math.min(100, Math.round(((Number(w.balance) || 0) / Math.max(1, Number(w.monthlyBudget) || 1000)) * 100)));
+    const badgeCls = st.cls === 'crit' ? 'b-Failed' : (st.cls === 'warn' ? 'b-Pending' : 'b-Paid');
+    return '<div class="bill-card ' + st.cls + '">'
+      + '<div class="bill-head">'
+      + '<div><div class="item-title">' + esc(w.name) + '</div><div class="meta">' + esc(w.subtitle) + '</div></div>'
+      + '<span class="badge ' + badgeCls + '">' + esc(st.label) + '</span>'
+      + '</div>'
+      + '<div><div class="bill-bal">' + money(w.balance) + '</div>'
+      + '<div class="meta"><span>Spent this month: ' + money(w.spentMonth) + '</span><span>Est. left: <strong>' + days + ' days</strong> (~' + money(w.dailyBurn) + '/day)</span></div></div>'
+      + '<div class="bill-bar"><div class="bill-bar-fill ' + st.cls + '" style="width:' + pct + '%;"></div></div>'
+      + '<div class="meta" style="font-size:0.75rem;">' + esc(w.unitNote) + ' • Alert below ' + money(w.lowThreshold) + '</div>'
+      + '<div class="grid-edit" style="margin-top:4px;padding-top:8px;">'
+      + '<input type="number" min="0" step="10" data-bill-bal="' + esc(w.id) + '" value="' + esc(w.balance) + '" title="Manual balance (INR)" placeholder="Balance ₹" />'
+      + '<button class="sm save-bill-btn" data-id="' + esc(w.id) + '">Update ₹</button>'
+      + '</div>'
+      + '<div class="bill-actions">'
+      + '<button class="sm primary recharge-btn" data-id="' + esc(w.id) + '" data-amt="500">+ ₹500 Recharge</button>'
+      + '<button class="sm recharge-btn" data-id="' + esc(w.id) + '" data-amt="1000">+ ₹1000</button>'
+      + '<a href="' + esc(w.portalUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(w.portalLabel) + ' ↗</a>'
+      + '</div>'
+      + '</div>';
+  }).join('');
+}
+
 function renderAll() {
+  renderGlobalAiState();
   renderDashboard();
   renderOrderFilters();
   renderOrders();
   renderCustomers();
   renderHandoff();
+  renderBilling();
 }
 
 function renderDashboard() {
@@ -490,30 +858,64 @@ function renderOrders() {
   }).join('');
 }
 
-function renderCustomerCard(c, showResumeOnly = false) {
+function renderChatHtml(rawPhone) {
+  const key = String(rawPhone || '').replace(/\D/g, '').slice(-10);
+  const msgs = state.chats[key] || [];
+  if (!msgs.length) {
+    return '<div class="empty" style="padding:12px;font-size:0.8rem;">Live chat transcript abhi logged nahi hai (n8n mein optional chat_messages table add karke sync kar sakte hain).</div>';
+  }
+  const roleLabel = { user: 'Customer', bot: 'AI Agent', human: 'Human Team', system: '' };
+  return msgs.map((m) => {
+    if (m.role === 'system') {
+      return '<div class="bubble system">' + esc(m.text) + (m.time ? ' • ' + esc(m.time) : '') + '</div>';
+    }
+    return '<div class="bubble ' + esc(m.role) + '">'
+      + esc(m.text)
+      + '<div class="b-meta"><span>' + esc(roleLabel[m.role] || m.role) + '</span><span>' + esc(m.time || '') + '</span></div>'
+      + '</div>';
+  }).join('');
+}
+
+function renderCustomerCard(c, isHandoffView = false) {
   const phone = esc(c.phone);
+  const key = String(c.phone || '').replace(/\D/g, '').slice(-10);
   const paused = isPaused(c.bot_paused);
-  const orders = state.orders.filter((o) => String(o.phone || '').replace(/\D/g, '').slice(-10) === String(c.phone || '').replace(/\D/g, '').slice(-10));
+  const orders = state.orders.filter((o) => String(o.phone || '').replace(/\D/g, '').slice(-10) === key);
+  const chatCount = (state.chats[key] || []).length;
   const historyHtml = orders.slice(0, 5).map((o) =>
     '<div class="history-item"><span><strong>' + esc(o.order_id) + '</strong> — ' + esc(o.created_at) + '</span><span><span class="badge b-' + esc(o.status) + '">' + esc(o.status) + '</span> ' + money(o.total) + '</span></div>'
   ).join('') || '<div class="history-item" style="color:var(--muted)">No orders yet.</div>';
 
+  const statusPill = paused
+    ? '<span class="ai-pill ai-off">AI Paused • Human</span>'
+    : '<span class="ai-pill ai-on">AI Active</span>';
+
   return '<div class="card">'
     + '<div class="item-head">'
-    + '<div><div class="item-title">' + esc(c.name || 'Customer') + ' (' + phone + ')</div>'
+    + '<div><div class="item-title">' + esc(c.name || 'Customer') + ' (' + phone + ') ' + statusPill + '</div>'
     + '<div class="meta"><span>Orders: ' + esc(c.total_orders || 0) + '</span><span>Spent: ' + money(c.total_spent) + '</span>'
     + (c.tags ? '<span>Tags: <strong>' + esc(c.tags) + '</strong></span>' : '')
     + '</div></div>'
+    + '<div class="btn-group">'
+    + (!paused ? '<button class="sm purple handoff-btn" data-phone="' + phone + '">Hand Off to Human</button>' : '')
     + '<button class="sm ' + (paused ? 'primary' : 'danger') + ' toggle-bot-btn" data-phone="' + phone + '" data-next="' + (paused ? 'false' : 'true') + '">'
-    + (paused ? 'Resume Bot' : 'Pause Bot') + '</button>'
+    + (paused ? 'Resume AI' : 'Pause AI') + '</button>'
+    + '</div>'
     + '</div>'
     + (c.notes ? '<div class="note-pre">' + esc(c.notes) + '</div>' : '')
+    + '<details class="chat-box" open>'
+    + '<summary><span>💬 WhatsApp Chat History (' + chatCount + ')</span><span style="font-size:0.72rem;color:var(--muted);">Click to toggle</span></summary>'
+    + '<div class="chat-wrap">' + renderChatHtml(c.phone) + '</div>'
+    + (state.demo
+      ? '<div class="chat-reply-bar" style="padding:0 10px 10px;"><input data-reply="' + phone + '" placeholder="Type human reply (Demo preview)..." /><button class="sm purple send-reply-btn" data-phone="' + phone + '">Send Reply</button></div>'
+      : '')
+    + '</details>'
     + '<div class="grid-edit">'
     + '<input data-cf="tags" data-phone="' + phone + '" placeholder="Tags (comma separated)" value="' + esc(c.tags || '') + '" />'
     + '<input data-cf="note" data-phone="' + phone + '" placeholder="Add new note..." />'
     + '<button class="sm save-note-btn" data-phone="' + phone + '">Save Note / Tags</button>'
     + '</div>'
-    + (showResumeOnly ? '' : '<details style="margin-top:8px;"><summary style="cursor:pointer;font-size:0.8rem;color:var(--blue);">Order History (' + orders.length + ')</summary><div class="history-list">' + historyHtml + '</div></details>')
+    + (isHandoffView ? '' : '<details style="margin-top:8px;"><summary style="cursor:pointer;font-size:0.8rem;color:var(--blue);">Order History (' + orders.length + ')</summary><div class="history-list">' + historyHtml + '</div></details>')
     + '</div>';
 }
 
@@ -542,7 +944,36 @@ document.addEventListener('click', async (e) => {
     document.querySelectorAll('nav.tabs button').forEach((b) => b.classList.remove('active'));
     tabBtn.classList.add('active');
     const name = tabBtn.dataset.tab;
-    ['dashboard', 'orders', 'customers', 'handoff'].forEach((t) => $('tab-' + t).classList.toggle('hidden', t !== name));
+    ['dashboard', 'orders', 'customers', 'handoff', 'billing'].forEach((t) => $('tab-' + t).classList.toggle('hidden', t !== name));
+    return;
+  }
+
+  const rechargeBtn = e.target.closest('.recharge-btn');
+  if (rechargeBtn) {
+    const id = rechargeBtn.dataset.id;
+    const amt = Number(rechargeBtn.dataset.amt) || 500;
+    const w = state.billing.find((x) => x.id === id);
+    if (w) {
+      w.balance = Number((Number(w.balance) + amt).toFixed(2));
+      saveBillingState();
+      renderBilling();
+      toast(w.name + ' recharged +Rs. ' + amt + ' (local tracker)');
+    }
+    return;
+  }
+
+  const saveBillBtn = e.target.closest('.save-bill-btn');
+  if (saveBillBtn) {
+    const id = saveBillBtn.dataset.id;
+    const inp = document.querySelector('[data-bill-bal="' + CSS.escape(id) + '"]');
+    const w = state.billing.find((x) => x.id === id);
+    if (w && inp) {
+      const val = Math.max(0, Number(inp.value) || 0);
+      w.balance = Number(val.toFixed(2));
+      saveBillingState();
+      renderBilling();
+      toast(w.name + ' balance updated to ' + money(w.balance));
+    }
     return;
   }
 
@@ -600,14 +1031,64 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
+  const handoffBtn = e.target.closest('.handoff-btn');
+  if (handoffBtn) {
+    const phone = handoffBtn.dataset.phone;
+    const key = String(phone || '').replace(/\D/g, '').slice(-10);
+    handoffBtn.disabled = true;
+    try {
+      const cust = state.customers.find((c) => String(c.phone || '').replace(/\D/g, '').slice(-10) === key);
+      const tags = String(cust?.tags || '').split(',').map((t) => t.trim()).filter(Boolean);
+      if (!tags.includes('handoff')) tags.push('handoff');
+      await api('POST', '/crm/bot-toggle', { phone, bot_paused: true });
+      await api('POST', '/crm/customer-note', { phone, tags: tags.join(', '), note: '[HANDOFF] Manually handed off from CRM' });
+      if (!state.chats[key]) state.chats[key] = [];
+      state.chats[key].push({ role: 'system', text: 'Manual handoff from CRM — AI Agent paused', time: nowTimeIST() });
+      toast('Handed off ' + phone + ' to Handoff Queue');
+      await loadAll();
+    } catch (err) {
+      toast('Handoff failed: ' + err.message, true);
+    } finally {
+      handoffBtn.disabled = false;
+    }
+    return;
+  }
+
+  const sendReplyBtn = e.target.closest('.send-reply-btn');
+  if (sendReplyBtn) {
+    const phone = sendReplyBtn.dataset.phone;
+    const key = String(phone || '').replace(/\D/g, '').slice(-10);
+    const inputEl = sendReplyBtn.parentElement.querySelector('[data-reply]');
+    const txt = inputEl ? inputEl.value.trim() : '';
+    if (!txt) return;
+    if (!state.chats[key]) state.chats[key] = [];
+    state.chats[key].push({ role: 'human', text: txt, time: nowTimeIST() });
+    const cust = state.customers.find((c) => String(c.phone || '').replace(/\D/g, '').slice(-10) === key);
+    if (cust && !isPaused(cust.bot_paused)) {
+      cust.bot_paused = 'TRUE';
+      state.chats[key].push({ role: 'system', text: 'Human replied — AI Agent auto-paused', time: nowTimeIST() });
+    }
+    toast('Human reply added (Demo)');
+    renderAll();
+    return;
+  }
+
   const toggleBtn = e.target.closest('.toggle-bot-btn');
   if (toggleBtn) {
     const phone = toggleBtn.dataset.phone;
+    const key = String(phone || '').replace(/\D/g, '').slice(-10);
     const nextPaused = toggleBtn.dataset.next === 'true';
     toggleBtn.disabled = true;
     try {
       await api('POST', '/crm/bot-toggle', { phone, bot_paused: nextPaused });
-      toast(nextPaused ? 'Bot paused for ' + phone : 'Bot resumed for ' + phone);
+      if (state.chats[key]) {
+        state.chats[key].push({
+          role: 'system',
+          text: nextPaused ? 'AI Agent paused from CRM' : 'AI Agent resumed from CRM',
+          time: nowTimeIST(),
+        });
+      }
+      toast(nextPaused ? 'AI Agent paused for ' + phone : 'AI Agent resumed for ' + phone);
       await loadAll();
     } catch (err) {
       toast('Toggle failed: ' + err.message, true);
@@ -615,6 +1096,40 @@ document.addEventListener('click', async (e) => {
       toggleBtn.disabled = false;
     }
   }
+});
+
+$('theme-toggle-btn').addEventListener('click', () => {
+  const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+  applyTheme(isLight ? 'dark' : 'light');
+});
+
+$('login-theme-btn').addEventListener('click', () => {
+  const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+  applyTheme(isLight ? 'dark' : 'light');
+});
+
+$('goto-billing-btn').addEventListener('click', () => {
+  const btn = document.querySelector('nav.tabs button[data-tab="billing"]');
+  if (btn) btn.click();
+});
+
+$('reset-billing-btn').addEventListener('click', () => {
+  state.billing = DEFAULT_BILLING.map((b) => Object.assign({}, b));
+  saveBillingState();
+  renderBilling();
+  toast('Sample billing balances reset');
+});
+
+$('global-ai-btn').addEventListener('click', () => {
+  state.globalAiPaused = !state.globalAiPaused;
+  renderGlobalAiState();
+  toast(state.globalAiPaused ? 'Global AI Agent paused (Demo toggle)' : 'Global AI Agent resumed');
+});
+
+$('global-resume-btn').addEventListener('click', () => {
+  state.globalAiPaused = false;
+  renderGlobalAiState();
+  toast('Global AI Agent resumed');
 });
 
 $('order-search').addEventListener('input', (e) => { state.orderQuery = e.target.value; renderOrders(); });
@@ -649,8 +1164,10 @@ $('login-btn').addEventListener('click', async () => {
 $('demo-btn').addEventListener('click', () => {
   const demo = makeDemoData();
   state.demo = true;
+  state.globalAiPaused = false;
   state.orders = demo.orders;
   state.customers = demo.customers;
+  state.chats = demo.chats;
   $('demo-badge').classList.remove('hidden');
   $('login-view').classList.add('hidden');
   $('app-view').classList.remove('hidden');
@@ -661,6 +1178,8 @@ $('demo-btn').addEventListener('click', () => {
 
 $('logout-btn').addEventListener('click', () => {
   state.demo = false;
+  state.globalAiPaused = false;
+  state.chats = {};
   $('demo-badge').classList.add('hidden');
   sessionStorage.removeItem('crm_token');
   state.token = '';
@@ -670,6 +1189,7 @@ $('logout-btn').addEventListener('click', () => {
 });
 
 // Init from CONFIG or current browser session
+applyTheme(localStorage.getItem('crm_theme') || 'dark');
 $('hdr-label').textContent = CONFIG.AUTH_HEADER_NAME;
 $('cfg-url').value = sessionStorage.getItem('crm_base_url') || CONFIG.BASE_URL || '';
 const savedToken = sessionStorage.getItem('crm_token');
